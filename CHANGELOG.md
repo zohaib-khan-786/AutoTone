@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **P0-5 follow-ups (human review, 2026-12-14):**
+  - `crop` and `rotate` moved out of `Adjustments` into a new `Geometry`
+    struct that the edit state carries alongside it. The sidecar already keeps
+    `crop` at the top level (`docs/02` §10), and `deny_unknown_fields` made the
+    two layouts mutually unserializable. `ROTATE_RANGE` moved with them;
+    `param_order.json` now tags each out-of-range entry with its `parent`
+    (`adjustments` | `geometry`). `Adjustments` is down to 19 fields.
+  - **Capture sharpening is now two stages** (`docs/03` §E3, `docs/06` §2): a
+    fixed internal always-on baseline derived from the blur score
+    (`docs/04` §5), plus the `sharpen_amount` slider applied on top of it.
+    Neutral stays `0`, which now means "add nothing" rather than "no
+    sharpening"; the UI copy says *additional* and Reset goes to 0, not to the
+    auto baseline.
+  - `AGENTS.md`: new rule — when asking the human to resolve a spec conflict,
+    quote the file path and the exact lines verbatim for every side, and never
+    present a remembered table as if it were read.
+
 ### Added
 
 - **P0-5 — `at-types`: core value types** (first real code in the workspace):

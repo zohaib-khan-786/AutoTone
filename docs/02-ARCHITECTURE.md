@@ -112,18 +112,26 @@ pub struct Adjustments {
     // Look
     pub look_id: LookId,      // "natural" default
     pub look_strength: f32,   // [0, 1]
-    // Geometry (not part of PARAM_ORDER — see below)
+}
+
+/// Crop and rotation — a separate type the edit state carries alongside
+/// `Adjustments`, because the sidecar keeps `crop` at the top level (§10).
+pub struct Geometry {
     pub crop: Crop,           // none / normalized rect
     pub rotate: f32,          // [-5, 5] degrees
 }
 ```
+- The sketch is grouped by category for readability; **`PARAM_ORDER` below is
+  the authoritative field order**, and `Adjustments`' declaration matches it.
 - Defaults = neutral (0 for every light/colour/detail slider, `sharpen_amount`
-  0 so a neutral edit is an identity, `sharpen_radius` 0.8, `sharpen_detail` 50,
-  `look_id` natural, `look_strength` 1, `crop` none, `rotate` 0). The
-  "capture sharpening baseline" is what the auto rules start from
-  (docs/04 §5), not the neutral default — docs/09 §5 item 1 requires neutral ⇒
-  identity per stage, and the unsharp mask is the identity only at amount 0.
-- `Adjustments::clamp()` enforces ranges; `to_normalized() -> [f32; N]` maps to
+  0, `sharpen_radius` 0.8, `sharpen_detail` 50, `look_id` natural,
+  `look_strength` 1; `Geometry` default = no crop, `rotate` 0).
+  `sharpen_amount` 0 means "add nothing": the pipeline always runs a fixed
+  internal capture-sharpening baseline stage derived from the blur score
+  (docs/03 §E3, docs/04 §5) and the slider is applied **on top of** it. See
+  `docs/adr/0001-parameter-order.md`.
+- `Adjustments::clamp()` and `Geometry::clamp()` enforce ranges;
+  `to_normalized() -> [f32; N]` maps to
   [-1,1] for ML (exact order fixed in `PARAM_ORDER`, shared with Python via
   generated JSON). Normalization is **anchored at neutral**: neutral always maps
   to `0`, so a neutral edit is the ML zero vector. One-sided ranges (where
@@ -141,8 +149,8 @@ pub struct Adjustments {
 15. `sharpen_detail` 16. `nr_luma` 17. `nr_chroma`
 
 Excluded, and therefore **not** in the ML vector: `look_id` (enum),
-`look_strength` (look system, not an ML target), `crop` and `rotate`
-(geometric, handled separately).
+`look_strength` (look system, not an ML target), and `crop`/`rotate` — which
+are not even in `Adjustments`, living in `Geometry` instead (see above).
 
 `ML_OUTPUT_PARAMS` is **10 entries**, a subset of `PARAM_ORDER` by name, with
 `ML_OUTPUT_PARAM_INDICES` giving their positions: `exposure_ev`, `temperature`,
@@ -156,6 +164,10 @@ drifts. Python reads that same file. Reordering or renaming an entry bumps the
 ML model `MAJOR` version (docs/05 §10). See `docs/adr/0001-parameter-order.md`.
 
 - `ImageMeta`: make/model (string, internal only), iso, exposure_time, f_number, focal_length, orientation, source_kind (`Raw | DisplayReferred`), color_space_in, as_shot_wb, black/white levels, cfa pattern, dimensions, capture datetime (never logged). Its hand-written `Debug` redacts make, model and datetime so none of them can reach a log.
+- `Geometry`: `crop` (normalized rect or none) and `rotate` (±5°), clamped by
+  `Geometry::sanitize`/`clamp`. The edit state holds one `Adjustments` **and**
+  one `Geometry`; the sidecar serializes `crop` at the top level (§10), never
+  inside `adjustments`.
 
 ## 5. Edit state machine (`at-engine::ui_state`)
 
@@ -165,6 +177,9 @@ Per parameter: `AutoState = Auto | Overridden | Locked`.
 - `ResetParam(p)` → `Auto` (suggested value) or neutral in Manual mode.
 - `Lock(p)` → value frozen; ignored by `Re-suggest`.
 - `SetAutoStrength(s)` → value = neutral + s·(suggested − neutral) for all `Auto` params only (s in 0..1.5).
+- Geometry is not part of `AutoState`: `SetCrop` / `SetRotate` write the
+  `Geometry` directly and are their own undo entries; `Reset all` clears both
+  `Adjustments` and `Geometry`.
 - Undo/redo: command stack of `EditAction`s, 200 deep; coalesce slider drags into one entry on release.
 
 ## 6. Threading

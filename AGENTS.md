@@ -37,6 +37,27 @@
     shortcuts left in merged code. Deliberate deferrals go in
     `docs/DEFERRED.md` and a `// DEFERRED(<id>):` comment.
 
+## Asking the human to resolve a spec conflict
+
+When the docs contradict each other, or a summary of the docs contradicts the
+docs, and the answer changes code:
+
+1. **Quote the file path and the exact lines verbatim.** Copy the text as it
+   appears in the file, with its line numbers, for *every* side of the
+   conflict. Never paraphrase, never reformat, never reproduce a table from
+   memory.
+2. **Say where the quote came from** — `docs/03-IMAGE-PIPELINE-SPEC.md:105`,
+   not "the pipeline spec".
+3. **If you cannot produce a verbatim quote, you have not read the file.**
+   Read it and quote it, or say plainly that the passage does not exist.
+   Inventing a plausible-looking table or list is a correctness bug, not a
+   style slip: the human answers the question they are given, and a fabricated
+   premise gets a fabricated decision baked into an ADR.
+
+This applies to roadmap work, ADRs, and any question asked through the
+`question` tool. The same rule covers numbers: ranges, constants and
+formulae come from a quoted line, not from a summary of one.
+
 ## Definition of done
 
 See `CLAUDE.md` §7: roadmap acceptance criteria met and checked off, `just

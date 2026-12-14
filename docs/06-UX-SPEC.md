@@ -21,6 +21,13 @@ Behavior here is **shared by all platforms**. State logic lives in `at-engine::u
 - State chip: `Auto` (blue dot), `Edited` (hollow dot), `Locked` (lock icon).
 - Reset: double-click label or reset icon → returns to **suggested** value (if a suggestion exists) else neutral.
 - Group-level "Auto" toggle: re-applies suggestion to all unlocked sliders in the group.
+- **Sharpen amount is additive (decision 2026-12-14):** the engine always runs a
+  fixed internal capture-sharpening stage derived from the blur score
+  (docs/03 §E3, docs/04 §5). The slider only adds on top of it, so `0` means
+  "no *additional* sharpening" — never "no sharpening". The tooltip and the
+  numeric field say *additional*, and `Reset` returns to `0` (neutral), not to
+  the auto baseline. The suggested value is drawn as the ghost detent like any
+  other slider.
 
 ## 3. Mode behaviors
 

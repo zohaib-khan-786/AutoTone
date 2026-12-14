@@ -102,10 +102,20 @@ Dark-channel-prior transmission estimate on the 1/4 res proxy, refined by guided
 
 ### E3 Sharpen (`sharpen_amount`, `sharpen_radius`, `sharpen_detail`)
 - Operates on display-referred luminance (OETF-encoded Y), chroma untouched.
+- **Two separate stages (decision 2026-12-14):**
+  1. **Capture-sharpening baseline — fixed, internal, always on.** Its strength
+     comes from the blur score (docs/04 §5) and the demosaic backend (LibRaw DHT
+     output needs ≈ amount 40–60 at radius 0.8–1.0 ref-px; tune). It is **not**
+     a slider and **not** the neutral default of `sharpen_amount`: the user
+     cannot turn it off, and a neutral edit still reproduces the base render
+     (docs/09 §5 item 1).
+  2. **User sharpening — the slider.** Applied on top of the baseline, so
+     `sharpen_amount = 0` means "add nothing", which is the identity for this
+     stage. `Adjustments::default()` therefore has `sharpen_amount = 0`
+     (docs/02 §4, `docs/adr/0001-parameter-order.md`).
 - Unsharp mask: `Y' = Y + a·(Y − G_σ(Y))`, `σ = sharpen_radius·scale` (reference-px), `a = sharpen_amount/100`.
 - **Masking by edges and noise:** mask `m = smoothstep(t0, t1, |∇Y|_σ)` where thresholds scale with noise σ and `sharpen_detail`; flat regions (below noise floor) receive no sharpening.
 - **Overshoot clamp:** `Y'` limited to `[local_min − 0.1·range, local_max + 0.1·range]` over a 3×3 neighborhood to prevent halos.
-- Capture-sharpening default derived from blur score (docs/04 §5) and demosaic backend (LibRaw DHT output needs ≈ amount 40–60 at radius 0.8–1.0 ref-px; tune).
 
 ### F1–F5 Output
 - **Resize (export only):** Lanczos3 (or Mitchell for downscale > 2×) in linear light on tiles via `fast_image_resize`; output sharpening afterwards with `radius = 0.6 px·output_scale_factor_clamped`, amount by medium (screen/print) preset.

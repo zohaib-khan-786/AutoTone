@@ -57,7 +57,8 @@ Every continuous slider scalar in `Adjustments`, in this fixed order:
 
 Excluded from `PARAM_ORDER`, and therefore absent from the ML vector:
 `look_id` (enum), `look_strength` (look system, not an ML target), `crop` and
-`rotate` (geometric, handled separately).
+`rotate` (geometric, handled separately — see "Geometry lives outside
+`Adjustments`" below).
 
 ### `ML_OUTPUT_PARAMS` — 10 entries
 
@@ -84,18 +85,51 @@ onto its image, and `from_normalized()` inverts it. One-sided ranges (where
 `crates/at-types/param_order.json` is produced from the Rust constants by
 `just gen-params` and holds `pipeline_version`, `param_order`, the full
 `params` array (index, name, min, max, neutral, unit, description),
-`ml_output` (names + indices) and the two ranges outside `PARAM_ORDER`. A test
-fails if the committed file drifts, so Rust stays the single source of truth
+`ml_output` (names + indices), the two ranges outside `PARAM_ORDER` — each
+tagged with its `parent` (`adjustments` or `geometry`) so a consumer knows
+which struct to put it in. A test fails if the committed file drifts, so Rust
+stays the single source of truth
 (CLAUDE.md §6 rule 5) and Python reads the same document.
 
-### Neutral `sharpen_amount` is 0, not the auto baseline
+### Geometry lives outside `Adjustments`
+
+`crop` and `rotate` are **not** fields of `Adjustments`. They are a separate
+`Geometry { crop, rotate }` type that the edit state carries alongside its
+`Adjustments`.
+
+Why: the sidecar keeps `crop` at the **top level**, not inside `adjustments`
+(`docs/02` §10), and `Adjustments` is deserialized with
+`deny_unknown_fields` — leaving `crop` in it would mean a sidecar written
+either way round fails to load. `Geometry` also has its own range
+(`ROTATE_RANGE`, ±5°) and its own `clamp`/`is_neutral`, and neither it nor
+its fields appear in `PARAM_ORDER`, so `to_normalized()` is unaffected.
+
+Consequence for the UI: `Reset all` clears both structs; `Adjustments` alone
+is what the ML path sees (`docs/05` §4).
+
+### Neutral `sharpen_amount` is 0, and the baseline is a separate stage
 
 `docs/02` §4 originally said the default was the "capture sharpening
-baseline". `docs/09` §5 item 1 requires neutral ⇒ identity per stage, and
-`Y' = Y + a·(Y − G_σ(Y))` is the identity only at `a = 0`. The baseline
-(`40 + 80·(1 − S)` in `docs/04` §5) is what the auto rules *start from*, not
-the neutral default. `sharpen_radius` and `sharpen_detail` keep their
-documented neutrals; they are inert while the amount is zero.
+baseline". Two constraints force that apart:
+
+- `docs/09` §5 item 1 requires neutral ⇒ identity per stage, and
+  `Y' = Y + a·(Y − G_σ(Y))` is the identity only at `a = 0`.
+- The capture-sharpening strength depends on the *image* (the blur score,
+  `docs/04` §5) and the demosaic backend, so it cannot be a constant default
+  of a slider anyway.
+
+**Decision:** the pipeline runs a fixed, internal, always-on
+**capture-sharpening baseline stage** whose amount comes from the blur score
+and the demosaic backend (docs/03 §E3, docs/04 §5). The `sharpen_amount`
+slider is applied **on top of** it and means *additional* sharpening, so
+neutral `0` adds nothing and the base render is reproduced exactly.
+`sharpen_radius` and `sharpen_detail` keep their documented neutrals; they are
+inert while the amount is zero.
+
+Documented in `docs/03` §E3 (two-stage description) and `docs/06` §2 (the
+tooltip and numeric field say *additional*, and Reset goes to 0, not to the
+auto baseline). The auto rules still *suggest* a value — that suggestion is
+the ghost detent, not the neutral point.
 
 ## Alternatives considered
 
@@ -109,6 +143,10 @@ documented neutrals; they are inert while the amount is zero.
 - **Deriving `PARAM_ORDER` from struct field order** — invisible, and Rust has
   no reflection to assert it; an explicit list plus a test that every name
   resolves to a field and a range is checkable.
+- **Keeping `crop`/`rotate` inside `Adjustments`** — one struct is fewer
+  types, but `docs/02` §10 puts `crop` at the sidecar top level and
+  `deny_unknown_fields` makes the two layouts mutually unserializable. Rejected
+  in favour of a `Geometry` type the edit state carries alongside.
 
 ## Consequences
 
