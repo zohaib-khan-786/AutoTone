@@ -53,11 +53,21 @@ CLAUDE.md §5b. `rust-version` (MSRV) = `1.100`.
 
 ### Rust crates
 
-No external crate is pinned yet: the workspace has zero third-party
-dependencies at Phase 0. **Policy:** when a crate from the approval table in
-`docs/01` is first added, its version is checked against crates.io at that
-moment, written as an exact `x.y.z` (no `^` ranges) in `[workspace.dependencies]`,
-and this file gets a row in the same PR.
+Declared in `[workspace.dependencies]` as exact `=x.y.z` pins (no `^` ranges),
+verified against crates.io on **2026-12-14**. All three are on the approval
+table in `docs/01` §"Dependency approval table".
+
+| Crate | Pinned version | Added by | License |
+|---|---|---|---|
+| `serde` (with `derive`) | `1.0.230` | P0-5 `at-types` | MIT OR Apache-2.0 |
+| `serde_json` | `1.0.157` | P0-5 `at-types` | MIT OR Apache-2.0 |
+| `proptest` (dev) | `1.12.0` | P0-5 `at-types` | MIT OR Apache-2.0 |
+
+**Policy:** when a crate from the approval table in `docs/01` is first added,
+its version is checked against crates.io at that moment, written as an exact
+`x.y.z` in `[workspace.dependencies]`, and this file gets a row in the same PR.
+The generated `THIRD_PARTY_NOTICES.md` is refreshed with `just notices` in that
+same PR.
 
 ## Alternatives considered
 

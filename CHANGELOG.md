@@ -9,6 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **P0-5 — `at-types`: core value types** (first real code in the workspace):
+  - `Adjustments` with all 21 fields, `clamp()`, `is_neutral()`, `get`/`set` by
+    name, serde with `deny_unknown_fields`, and `to_normalized()` /
+    `from_normalized()`.
+  - `PARAM_ORDER` (17 continuous slider scalars) and `ML_OUTPUT_PARAMS`
+    (10, as names + indices into `PARAM_ORDER`) — the Rust↔Python contract.
+    Decision recorded in `docs/adr/0001-parameter-order.md`; `docs/02` §4 now
+    lists both explicitly.
+  - `ParamRange` with `clamp`, `contains`, `to_normalized`, `from_normalized`;
+    `PARAM_RANGES` index-aligned to `PARAM_ORDER`. Normalization is anchored at
+    neutral, so a neutral edit is the ML zero vector.
+  - `param_order.json`, generated from the Rust constants by `just gen-params`
+    and verified by a test so Rust stays the single source of truth.
+  - `LookId` (Identity/Natural/Vivid/Soft/Mono), `Crop` (with `sanitize`),
+    `ImageMeta` (hand-written `Debug` that redacts make, model and datetime),
+    `PIPELINE_VERSION`.
+  - 21 tests: docs/09 §5 items 3 and 4 (clamp idempotence, exact serde
+    round-trip, no NaN/Inf) plus contract tests binding `PARAM_ORDER`, the
+    struct fields, `PARAM_RANGES` and the generated JSON together.
+  - First third-party dependencies, all from the `docs/01` approval table and
+    pinned exactly: `serde 1.0.230`, `serde_json 1.0.157`, `proptest 1.12.0`
+    (rows added to `docs/adr/0000-toolchain-pins.md`).
+  - `THIRD_PARTY_NOTICES.md` now lists real crates; `about.toml` gained
+    `private = { ignore = true }` so our own `LicenseRef-Proprietary` crates
+    are excluded from third-party notices, mirroring `deny.toml`.
+
+### Fixed
+
+- `just notices` rendered HTML-escaped quotes (`&quot;`) inside the Markdown
+  license blocks and repeated one `## <license>` heading per distinct license
+  text. The template now uses unescaped output and `###` per entry, with the
+  crates that ship each text listed underneath.
+
 - Decisions recorded 2026-12-14 (human escalation round, docs/13 §7):
   - **License:** proprietary for now — `license = "LicenseRef-Proprietary"` with
     `publish = false`; the human makes the final call before any public release.

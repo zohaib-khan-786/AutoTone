@@ -112,11 +112,50 @@ pub struct Adjustments {
     // Look
     pub look_id: LookId,      // "natural" default
     pub look_strength: f32,   // [0, 1]
+    // Geometry (not part of PARAM_ORDER — see below)
+    pub crop: Crop,           // none / normalized rect
+    pub rotate: f32,          // [-5, 5] degrees
 }
 ```
-- Defaults = neutral (0, `sharpen_amount` baseline from capture sharpening rules, `look_strength` 1 with `natural`).
-- `Adjustments::clamp()` enforces ranges; `to_normalized() -> [f32; N]` maps to [-1,1] for ML (exact order fixed in `PARAM_ORDER`, shared with Python via generated JSON).
-- `ImageMeta`: make/model (string, internal only), iso, exposure_time, f_number, focal_length, orientation, source_kind (`Raw | DisplayReferred`), color_space_in, as_shot_wb, black/white levels, cfa pattern, dimensions, capture datetime (never logged).
+- Defaults = neutral (0 for every light/colour/detail slider, `sharpen_amount`
+  0 so a neutral edit is an identity, `sharpen_radius` 0.8, `sharpen_detail` 50,
+  `look_id` natural, `look_strength` 1, `crop` none, `rotate` 0). The
+  "capture sharpening baseline" is what the auto rules start from
+  (docs/04 §5), not the neutral default — docs/09 §5 item 1 requires neutral ⇒
+  identity per stage, and the unsharp mask is the identity only at amount 0.
+- `Adjustments::clamp()` enforces ranges; `to_normalized() -> [f32; N]` maps to
+  [-1,1] for ML (exact order fixed in `PARAM_ORDER`, shared with Python via
+  generated JSON). Normalization is **anchored at neutral**: neutral always maps
+  to `0`, so a neutral edit is the ML zero vector. One-sided ranges (where
+  neutral sits on a bound) occupy only the half of `[-1,1]` that exists.
+
+### `PARAM_ORDER` and `ML_OUTPUT_PARAMS` (the Rust↔Python contract)
+
+`PARAM_ORDER` is **17 entries** — every continuous slider scalar in
+`Adjustments`, in this exact order. Index `i` is the index in
+`to_normalized()`, in `PARAM_RANGES` and in `param_order.json`:
+
+1. `exposure_ev` 2. `temperature` 3. `tint` 4. `contrast` 5. `highlights`
+6. `shadows` 7. `whites` 8. `blacks` 9. `vibrance` 10. `saturation`
+11. `clarity` 12. `dehaze` 13. `sharpen_amount` 14. `sharpen_radius`
+15. `sharpen_detail` 16. `nr_luma` 17. `nr_chroma`
+
+Excluded, and therefore **not** in the ML vector: `look_id` (enum),
+`look_strength` (look system, not an ML target), `crop` and `rotate`
+(geometric, handled separately).
+
+`ML_OUTPUT_PARAMS` is **10 entries**, a subset of `PARAM_ORDER` by name, with
+`ML_OUTPUT_PARAM_INDICES` giving their positions: `exposure_ev`, `temperature`,
+`tint`, `contrast`, `highlights`, `shadows`, `whites`, `blacks`, `vibrance`,
+`saturation` (indices 0..9). Sharpen and noise are absent because the
+differentiable renderer does not cover them (docs/05 §4).
+
+Rust is the single source of truth: `crates/at-types/param_order.json` is
+generated from these constants by `just gen-params` and a test fails if it
+drifts. Python reads that same file. Reordering or renaming an entry bumps the
+ML model `MAJOR` version (docs/05 §10). See `docs/adr/0001-parameter-order.md`.
+
+- `ImageMeta`: make/model (string, internal only), iso, exposure_time, f_number, focal_length, orientation, source_kind (`Raw | DisplayReferred`), color_space_in, as_shot_wb, black/white levels, cfa pattern, dimensions, capture datetime (never logged). Its hand-written `Debug` redacts make, model and datetime so none of them can reach a log.
 
 ## 5. Edit state machine (`at-engine::ui_state`)
 
