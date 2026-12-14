@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "note": "P0-8 golden harness cases. The renderer is identity until the CPU reference pipeline lands (P1-2); these cases pin the harness, the PNG I/O and the synthetic chart bytes. Regenerate with `just golden-update` and commit the PNGs.",
+  "cases": [
+    {
+      "name": "gray_ramp",
+      "input": "testdata/charts/gray_ramp_1024x256.png",
+      "expected": "testdata/golden/gray_ramp.png",
+      "max_abs_diff": 0
+    },
+    {
+      "name": "color_patches",
+      "input": "testdata/charts/color_patches_768x512.png",
+      "expected": "testdata/golden/color_patches.png",
+      "max_abs_diff": 0
+    },
+    {
+      "name": "siemens_star",
+      "input": "testdata/charts/siemens_star_1024.png",
+      "expected": "testdata/golden/siemens_star.png",
+      "max_abs_diff": 0
+    },
+    {
+      "name": "noise_patch",
+      "input": "testdata/charts/noise_patch_512.png",
+      "expected": "testdata/golden/noise_patch.png",
+      "max_abs_diff": 0
+    }
+  ]
+}

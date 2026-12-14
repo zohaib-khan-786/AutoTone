@@ -6,7 +6,8 @@
     "committed_bytes": 48490639,
     "committed_storage": "git-lfs (testdata/raw/, tracked in .gitattributes)",
     "external_storage": "testdata/corpus/ is gitignored; fetch + verify with `just setup-corpus`",
-    "license_rule": "CC0 1.0 or an explicit public-domain dedication only; unclear or non-CC0 sources are skipped"
+    "license_rule": "CC0 1.0 or an explicit public-domain dedication only; unclear or non-CC0 sources are skipped",
+    "expected_fields": "per-file \"expected\" pins the decoded geometry, ISO, CFA and mean linear luminance; tests in crates/at-raw/tests/decode.rs compare against it"
   },
   "files": [
     {
@@ -21,7 +22,18 @@
       "source_page": "https://raw.pixls.us/",
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 (shim build, docs/adr/0003) on 2026-12-14; dimensions are LibRaw processed size, mean is of the decoded linear RGB samples",
+        "width": 2482,
+        "height": 1648,
+        "iso": 200,
+        "cfa": "GBRG",
+        "mean_luma_range": [
+          0.32,
+          0.39
+        ]
+      }
     },
     {
       "path": "testdata/raw/canon_eos_r6.cr3",
@@ -35,7 +47,18 @@
       "source_page": "https://raw.pixls.us/",
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 (shim build, docs/adr/0003) on 2026-12-14; dimensions are LibRaw processed size, mean is of the decoded linear RGB samples",
+        "width": 3407,
+        "height": 2271,
+        "iso": 100,
+        "cfa": "RGGB",
+        "mean_luma_range": [
+          0.07,
+          0.09
+        ]
+      }
     },
     {
       "path": "testdata/raw/sony_ilce7s_lossy14.arw",
@@ -49,7 +72,18 @@
       "source_page": "https://raw.pixls.us/",
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 (shim build, docs/adr/0003) on 2026-12-14; dimensions are LibRaw processed size, mean is of the decoded linear RGB samples",
+        "width": 2784,
+        "height": 1872,
+        "iso": 400,
+        "cfa": "RGGB",
+        "mean_luma_range": [
+          0.15,
+          0.19
+        ]
+      }
     },
     {
       "path": "testdata/raw/fuji_x-s10_compressed14.raf",
@@ -63,7 +97,18 @@
       "source_page": "https://raw.pixls.us/",
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 (shim build, docs/adr/0003) on 2026-12-14; dimensions are LibRaw processed size, mean is of the decoded linear RGB samples",
+        "width": 6246,
+        "height": 4170,
+        "iso": 160,
+        "cfa": "XTRANS",
+        "mean_luma_range": [
+          0.08,
+          0.1
+        ]
+      }
     },
     {
       "path": "testdata/raw/google_pixel4xl.dng",
@@ -77,7 +122,18 @@
       "source_page": "https://raw.pixls.us/",
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 (shim build, docs/adr/0003) on 2026-12-14; dimensions are LibRaw processed size, mean is of the decoded linear RGB samples",
+        "width": 3700,
+        "height": 2774,
+        "iso": 40,
+        "cfa": "RGGB",
+        "mean_luma_range": [
+          0.1,
+          0.13
+        ]
+      }
     },
     {
       "path": "testdata/corpus/samsung_sm-g950u.dng",
@@ -92,7 +148,18 @@
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file",
-      "notes": "second phone DNG; kept out of git because the committed set must stay under 50 MB - fetch with `just setup-corpus`. raw.pixls.us also lists a Samsung SM-G973U entry whose bytes are actually a JPEG (FF D8 FF E0), so it was rejected as a DNG sample."
+      "notes": "second phone DNG; kept out of git because the committed set must stay under 50 MB - fetch with `just setup-corpus`. raw.pixls.us also lists a Samsung SM-G973U entry whose bytes are actually a JPEG (FF D8 FF E0), so it was rejected as a DNG sample.",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 (shim build, docs/adr/0003) on 2026-12-14; dimensions are LibRaw processed size, mean is of the decoded linear RGB samples",
+        "width": 2268,
+        "height": 4032,
+        "iso": 50,
+        "cfa": "GRBG",
+        "mean_luma_range": [
+          0.19,
+          0.24
+        ]
+      }
     },
     {
       "path": "testdata/raw/baseline_1920.jpg",

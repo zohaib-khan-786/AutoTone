@@ -1,0 +1,29 @@
+[package]
+name = "autotone-fuzz"
+description = "libFuzzer targets for the untrusted-input decoders (P0-9)"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Separate from the main workspace on purpose: cargo-fuzz builds with a
+# sanitizer and nightly, and `cargo build --workspace` must not depend on it.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+
+[dependencies.at-raw]
+path = "../crates/at-raw"
+
+[[bin]]
+name = "fuzz_libraw_decode"
+path = "fuzz_targets/fuzz_libraw_decode.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1
