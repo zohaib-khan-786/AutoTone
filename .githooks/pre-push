@@ -3,3 +3,7 @@
 # (docs/13-AGENT-WORKFLOW.md §5).
 set -e
 just test
+# Git LFS: upload the objects the pushed pointers reference
+# (merged in per `git lfs update --manual`; hooksPath is .githooks).
+command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository is configured for Git LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, remove this block from '.githooks/pre-push'."; exit 2; }
+git lfs pre-push "$@"

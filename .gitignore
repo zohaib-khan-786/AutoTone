@@ -26,5 +26,12 @@ dist/
 *.log
 /tmp/
 
+# Personal photos dropped in the workspace root — never commit them.
+/Pictures/
+
+# External test corpus: fetched + checksummed by `just setup-corpus`,
+# never committed (see testdata/MANIFEST policy.git_budget_bytes).
+/testdata/corpus/
+
 # NOTE: Cargo.lock is intentionally NOT ignored — lockfiles are committed
 # (docs/10 §"supply chain").

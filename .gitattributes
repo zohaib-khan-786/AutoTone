@@ -44,3 +44,8 @@ Cargo.lock text eol=lf
 *.avif binary
 *.onnx binary
 *.pdf  binary
+
+# Test samples are stored in git-lfs (committed set must stay < 50 MB;
+# see testdata/MANIFEST policy.git_budget_bytes).
+testdata/raw/**   filter=lfs diff=lfs merge=lfs -text
+testdata/MANIFEST text eol=lf

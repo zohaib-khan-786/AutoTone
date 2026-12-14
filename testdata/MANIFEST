@@ -1,0 +1,170 @@
+{
+  "schema": "autotone-testdata-manifest/1",
+  "generated": "2026-12-14",
+  "policy": {
+    "git_budget_bytes": 50000000,
+    "committed_bytes": 48490639,
+    "committed_storage": "git-lfs (testdata/raw/, tracked in .gitattributes)",
+    "external_storage": "testdata/corpus/ is gitignored; fetch + verify with `just setup-corpus`",
+    "license_rule": "CC0 1.0 or an explicit public-domain dedication only; unclear or non-CC0 sources are skipped"
+  },
+  "files": [
+    {
+      "path": "testdata/raw/nikon_d2h_lossy12.nef",
+      "bytes": 3236017,
+      "sha256": "155edb938f884ea7372ce98d4ff5f965c3e413b43b95bc9923da6e92082cf914",
+      "storage": "git-lfs",
+      "format": "NEF",
+      "camera": "NIKON D2H",
+      "description": "12-bit lossy-compressed (type 1) NEF, 3:2",
+      "source": "https://raw.pixls.us/getfile.php/5227/nice/Nikon%20-%20D2H%20-%2012bit%2012bit%20compressed%20(Lossy%20(type%201))%20(3:2).NEF",
+      "source_page": "https://raw.pixls.us/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+    },
+    {
+      "path": "testdata/raw/canon_eos_r6.cr3",
+      "bytes": 5273174,
+      "sha256": "74abb0a113d075ad9887a058082f40dd2a938c4813a08474d82356f11a027778",
+      "storage": "git-lfs",
+      "format": "CR3",
+      "camera": "Canon EOS R6",
+      "description": "CR3 (ISO-BMFF container, ftyp magic), 3:2",
+      "source": "https://raw.pixls.us/getfile.php/4659/nice/Canon%20-%20EOS%20R6%20-%203:2.CR3",
+      "source_page": "https://raw.pixls.us/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+    },
+    {
+      "path": "testdata/raw/sony_ilce7s_lossy14.arw",
+      "bytes": 6160384,
+      "sha256": "a35ebb2fbec929daa5beb20d1ce5c15a8aac7b1a7a231455387f3df8a7442e07",
+      "storage": "git-lfs",
+      "format": "ARW",
+      "camera": "Sony ILCE-7S",
+      "description": "14-bit compressed ARW, 3:2",
+      "source": "https://raw.pixls.us/getfile.php/1582/nice/Sony%20-%20ILCE-7S%20-%2014bit%2014bit%20compressed%20(3:2).ARW",
+      "source_page": "https://raw.pixls.us/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+    },
+    {
+      "path": "testdata/raw/fuji_x-s10_compressed14.raf",
+      "bytes": 18675216,
+      "sha256": "9419d1408ebf850395e5dd563beb96309466546252caf541466034c9cb7e9724",
+      "storage": "git-lfs",
+      "format": "RAF",
+      "camera": "Fujifilm X-S10",
+      "description": "14-bit compressed RAF, X-Trans sensor, 3:2 (FUJI magic)",
+      "source": "https://raw.pixls.us/getfile.php/4190/nice/Fujifilm%20-%20X-S10%20-%2014bit%2014bit%20compressed%20(3:2).RAF",
+      "source_page": "https://raw.pixls.us/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+    },
+    {
+      "path": "testdata/raw/google_pixel4xl.dng",
+      "bytes": 11402436,
+      "sha256": "0c03a6c93b4b8593cd0e4426166e6389710007238b82eb23861ef191322f0c54",
+      "storage": "git-lfs",
+      "format": "DNG",
+      "camera": "Google Pixel 4 XL",
+      "description": "phone DNG, 16-bit, JPEG-compressed preview IFD present",
+      "source": "https://raw.pixls.us/getfile.php/3502/nice/Google%20-%20Pixel%204%20XL%20-%2016bit%20(4:3).dng",
+      "source_page": "https://raw.pixls.us/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file"
+    },
+    {
+      "path": "testdata/corpus/samsung_sm-g950u.dng",
+      "bytes": 18725824,
+      "sha256": "7b0327cf015270ec98627ed1dee02ff39a47d1a6d6ff1ecfe164586e7dc7a749",
+      "storage": "corpus",
+      "format": "DNG",
+      "camera": "Samsung SM-G950U",
+      "description": "phone DNG, 16-bit CFA, 4032x2268, uncompressed (photometric 32803)",
+      "source": "https://raw.pixls.us/getfile.php/1815/nice/Samsung%20-%20SM-G950U%20-%2016bit%20(16:9).dng",
+      "source_page": "https://raw.pixls.us/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "sha256 matches the checksum raw.pixls.us publishes alongside the file",
+      "notes": "second phone DNG; kept out of git because the committed set must stay under 50 MB - fetch with `just setup-corpus`. raw.pixls.us also lists a Samsung SM-G973U entry whose bytes are actually a JPEG (FF D8 FF E0), so it was rejected as a DNG sample."
+    },
+    {
+      "path": "testdata/raw/baseline_1920.jpg",
+      "bytes": 226074,
+      "sha256": "8d3b2b926cc620008e087ec0427a04e9671bb0f5b1df1c4ed7e84e97a26016e4",
+      "storage": "git-lfs",
+      "format": "JPEG",
+      "camera": null,
+      "description": "baseline (SOF0) 8-bit YCbCr JPEG, 1920x1280, quality 75, sRGB",
+      "source": "https://files-sample.com/files/images/sample_1920.jpg",
+      "source_page": "https://files-sample.com/sample/images/jpg",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "magic FF D8 FF, SOF marker 0xFFC0 (baseline, not progressive); license stated on the source page"
+    },
+    {
+      "path": "testdata/raw/libtiffpic_flower-rgb-contig-16.tif",
+      "bytes": 19177,
+      "sha256": "ab3d6b619a198ff2e5fdd8f9752bf43c5b03a782625b1f0e3f2cfe0f20c4b24a",
+      "storage": "git-lfs",
+      "format": "TIFF",
+      "camera": null,
+      "description": "16-bit RGB (BitsPerSample 16,16,16), 73x43, uncompressed, contiguous",
+      "source": "https://download.osgeo.org/libtiff/pics-3.8.0.tar.gz#libtiffpic/depth/flower-rgb-contig-16.tif",
+      "source_page": "https://download.osgeo.org/libtiff/",
+      "license": "Public domain",
+      "license_url": "https://download.osgeo.org/libtiff/pics-3.8.0.tar.gz#libtiffpic/depth/README.txt",
+      "verified": "depth/README.txt states verbatim: 'These sample TIFF image files are prepared by Bob Friesenhahn <bfriesen@simple.dallas.tx.us> using a development version of GraphicsMagick 1.2. ... These files are hereby placed in the public domain.'"
+    },
+    {
+      "path": "testdata/raw/nikon_d2h_lossy12.truncated.nef",
+      "bytes": 262144,
+      "sha256": "a58625783add1777b3b82b2cc09223ce44faf09610c65a80d2890913e6b6c342",
+      "storage": "git-lfs",
+      "format": "NEF (truncated)",
+      "camera": "NIKON D2H",
+      "description": "first 262144 bytes (256 KiB) of nikon_d2h_lossy12.nef - simulates an interrupted download",
+      "source": null,
+      "source_page": null,
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "derived_from": "testdata/raw/nikon_d2h_lossy12.nef",
+      "verified": "regenerated deterministically by tools/make_corrupt_samples.py; decode must fail cleanly, never panic"
+    },
+    {
+      "path": "testdata/raw/nikon_d2h_lossy12.bitflip.nef",
+      "bytes": 3236017,
+      "sha256": "21be9a06c66bcc447bac33f60cfa2382c673bf384cc37f918a59d17f7f9dee09",
+      "storage": "git-lfs",
+      "format": "NEF (bit-flipped)",
+      "camera": "NIKON D2H",
+      "description": "full copy of nikon_d2h_lossy12.nef with exactly one bit flipped: byte offset 4096 XOR 0x01 (verified: 1 bit differs)",
+      "source": null,
+      "source_page": null,
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "derived_from": "testdata/raw/nikon_d2h_lossy12.nef",
+      "verified": "regenerated deterministically by tools/make_corrupt_samples.py; decode must fail cleanly, never panic"
+    }
+  ],
+  "not_fetched": [
+    {
+      "format": "CR2",
+      "reason": "CR3 satisfies the 'one Canon CR2/CR3' requirement; the CC0 CR2 entries on raw.pixls.us are all older bodies and would add bytes to the 50 MB git budget"
+    },
+    {
+      "format": "16-bit TIFF (photo-sized)",
+      "reason": "the only CC0 16-bit RGB TIFF found at photo size (hitokageproduction, 6008x4008) is 145 MB; the libtiff depth set is public domain and 19 KB, so it was preferred for the committed set"
+    },
+    {
+      "format": "progressive JPEG / CMYK JPEG",
+      "reason": "not requested; baseline JPEG covers the decode path first"
+    }
+  ]
+}

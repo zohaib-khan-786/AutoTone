@@ -20,7 +20,8 @@ default:
 # Setup
 # ---------------------------------------------------------------------------
 
-# Install toolchains, git hooks and developer tools; fetch test data.
+# Install toolchains, git hooks and developer tools. Test data lives in
+# testdata/ (committed via git-lfs); the overflow corpus is `just setup-corpus`.
 setup: toolchain hooks dev-tools
     @echo "setup: OK"
 
@@ -41,7 +42,21 @@ dev-tools:
     @for t in cargo-nextest cargo-deny cargo-audit cargo-about; do \
         if command -v $t >/dev/null 2>&1; then echo "ok: $t"; else echo "installing: $t"; cargo binstall -y $t || exit 1; fi; \
     done
-    @echo "DEFERRED(P0-8): testdata/ corpus + git-lfs fetch not set up yet"
+
+# Fetch the external test corpus (files too large for the 50 MB git budget)
+# into testdata/corpus/ and verify every file against testdata/MANIFEST.
+# Idempotent: files that already verify are skipped, so a repeat run is cheap.
+setup-corpus:
+    python tools/fetch_corpus.py
+
+# Verify corpus files without touching the network.
+check-corpus:
+    python tools/fetch_corpus.py --check
+
+# Regenerate the truncated + bit-flipped RAW fixtures and check them against
+# testdata/MANIFEST (deterministic; see tools/make_corrupt_samples.py).
+corrupt-samples:
+    python tools/make_corrupt_samples.py
 
 # ---------------------------------------------------------------------------
 # Build / test / lint
