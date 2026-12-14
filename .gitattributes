@@ -16,6 +16,8 @@
 *.sh      text eol=lf
 *.ps1     text eol=crlf
 justfile  text eol=lf
+Cargo.lock text eol=lf
+*.hbs     text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
 .githooks/* text eol=lf
