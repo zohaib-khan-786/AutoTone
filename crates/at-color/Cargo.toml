@@ -10,3 +10,6 @@ publish = false
 
 [dependencies]
 # at-types is added here when this crate first uses it (see docs/02 §1).
+
+[dev-dependencies]
+proptest.workspace = true

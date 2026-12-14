@@ -13,6 +13,9 @@ version = "0.1.0"
 [[package]]
 name = "at-color"
 version = "0.1.0"
+dependencies = [
+ "proptest",
+]
 
 [[package]]
 name = "at-engine"
