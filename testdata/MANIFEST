@@ -106,7 +106,9 @@
       "source_page": "https://files-sample.com/sample/images/jpg",
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "verified": "magic FF D8 FF, SOF marker 0xFFC0 (baseline, not progressive); license stated on the source page"
+      "license_quote": "CC0 1.0 (Public Domain) Free for personal and commercial use, no attribution required.",
+      "license_quote_source": "https://files-sample.com/sample/images/jpg - page section headed \"Licence\", quoted verbatim 2026-12-14",
+      "verified": "magic FF D8 FF, SOF marker 0xFFC0 (baseline, not progressive); license re-verified against the quoted source-page text on 2026-12-14"
     },
     {
       "path": "testdata/raw/libtiffpic_flower-rgb-contig-16.tif",

@@ -116,6 +116,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     blocks merged into `.githooks/` per `git lfs update --manual`
     (`pre-push` keeps `just test` first, then uploads LFS objects).
 
+- **P0-9 fuzz seeds + follow-up confirmations (human instruction, 2026-12-14):**
+  - `tools/make_fuzz_seeds.py` derives **25 corrupt variants** from the five
+    committed RAWs — header flip (byte 0 XOR 0x01), mid-data flip (byte
+    `size/2`), and truncation at 25/50/90% — into gitignored `testdata/fuzz/`
+    with a `SEEDS.json` index. Nothing corrupt is committed; `just fuzz-seeds`
+    regenerates, `just check-fuzz-seeds` verifies against the sources (which
+    are themselves pinned in `testdata/MANIFEST`).
+  - `testdata/MANIFEST` now carries the **verbatim license quote** for
+    `baseline_1920.jpg`: “CC0 1.0 (Public Domain) Free for personal and
+    commercial use, no attribution required.” from
+    https://files-sample.com/sample/images/jpg (section headed “Licence”),
+    re-verified 2026-12-14.
+  - `docs/DEFERRED.md` gained the **binding LFS-in-CI policy** for when
+    `ci.yml` lands (P0-4): LFS checkout only in jobs that read `testdata/`,
+    `GIT_LFS_SKIP_SMUDGE=1` elsewhere, LFS object cache keyed on the MANIFEST,
+    and the **GitHub LFS quota risk** (Free/Pro: 10 GiB storage + 10 GiB
+    bandwidth/month, charged to the repo owner for every CI download; $0
+    budget blocks LFS for the rest of the month on overage).
+
 ### Fixed
 
 - `just notices` rendered HTML-escaped quotes (`&quot;`) inside the Markdown

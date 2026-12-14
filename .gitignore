@@ -33,5 +33,9 @@ dist/
 # never committed (see testdata/MANIFEST policy.git_budget_bytes).
 /testdata/corpus/
 
+# Derived fuzz seeds (tools/make_fuzz_seeds.py) - corrupt variants are
+# regenerated on demand, never committed as binaries.
+/testdata/fuzz/
+
 # NOTE: Cargo.lock is intentionally NOT ignored — lockfiles are committed
 # (docs/10 §"supply chain").

@@ -58,6 +58,15 @@ check-corpus:
 corrupt-samples:
     python tools/make_corrupt_samples.py
 
+# Derive the P0-9 fuzz seeds (header flip, mid-data flip, truncation at
+# 25/50/90%) from the committed RAWs into gitignored testdata/fuzz/.
+fuzz-seeds:
+    python tools/make_fuzz_seeds.py
+
+# Verify the fuzz seeds without rewriting them.
+check-fuzz-seeds:
+    python tools/make_fuzz_seeds.py --check
+
 # ---------------------------------------------------------------------------
 # Build / test / lint
 # ---------------------------------------------------------------------------
