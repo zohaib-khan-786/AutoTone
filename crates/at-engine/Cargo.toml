@@ -1,0 +1,12 @@
+[package]
+name = "at-engine"
+description = "Public API: Engine, Session, edit state machine, caches, export — the only crate UIs use"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Declared per docs/02 §1: at-types, at-color, at-raw, at-io, at-analysis,
+# at-pipeline-ref, at-gpu, at-ml (added when code lands, P1-5).

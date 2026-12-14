@@ -1,0 +1,11 @@
+[package]
+name = "at-pipeline-ref"
+description = "CPU reference implementation of every image pipeline stage (rayon, f32)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Declared per docs/02 §1: at-color, at-types (added when code lands, P1-2).

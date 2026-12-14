@@ -1,0 +1,11 @@
+[package]
+name = "at-io"
+description = "Image file I/O: JPEG/PNG/TIFF/WebP decode and encode, metadata and ICC preservation, sidecar read/write"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Declared per docs/02 §1: at-color, at-types (added when code lands, P1-1).

@@ -1,0 +1,15 @@
+[package]
+name = "at-cli"
+description = "autotone command line interface: auto, analyze, render, export, golden, bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "autotone"
+path = "src/main.rs"
+
+[dependencies]
+# Declared per docs/02 §1: at-engine (added when code lands, P1-6).

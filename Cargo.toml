@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/at-types",
+    "crates/at-color",
+    "crates/at-raw",
+    "crates/at-io",
+    "crates/at-analysis",
+    "crates/at-pipeline-ref",
+    "crates/at-gpu",
+    "crates/at-ml",
+    "crates/at-engine",
+    "crates/at-ffi",
+    "crates/at-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+authors = ["Autotone contributors"]
+# NOTE: no `license` key yet — the project license is a legal decision for the
+# human (CLAUDE.md §6b). Add it in the same change as the licensing ADR.
+
+[workspace.dependencies]
+# Workspace crates are referenced by `path` in each member as it gains code, so
+# the build stays free of `unused_dependencies` warnings. The dependency
+# DIRECTION is fixed by docs/02 §1 and must not be violated (no cycles):
+#
+#   at-types <- at-color <- {at-raw, at-io, at-analysis, at-pipeline-ref, at-gpu, at-ml}
+#                                  ^-- these may also depend on at-types directly
+#           <- at-engine <- {at-ffi, at-cli}
+#
+# External crates from the approval table in docs/01 are declared here, one at a
+# time, with a verified current version, when a crate first needs them.
+
+[profile.dev]
+# Image pipelines are allocation heavy in debug; keep debug assertions but avoid
+# pathological debug-build slowdowns on large synthetic images.
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

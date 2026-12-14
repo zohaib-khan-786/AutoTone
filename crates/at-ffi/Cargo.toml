@@ -1,0 +1,11 @@
+[package]
+name = "at-ffi"
+description = "UniFFI bindings over at-engine for Android (Kotlin) and iOS (Swift)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Declared per docs/02 §1: at-engine (added when code lands, P4-1).

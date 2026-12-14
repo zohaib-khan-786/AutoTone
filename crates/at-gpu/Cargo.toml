@@ -1,0 +1,11 @@
+[package]
+name = "at-gpu"
+description = "GPU pipeline: wgpu device management, WGSL compute shaders, buffer pools, tiling scheduler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Declared per docs/02 §1: at-color, at-types (added when code lands, P2-1).

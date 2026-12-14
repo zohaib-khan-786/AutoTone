@@ -1,0 +1,11 @@
+[package]
+name = "at-ml"
+description = "ML inference: Predictor trait, ONNX Runtime and tract backends, feature extraction, personalization"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Declared per docs/02 §1: at-color, at-types (added when code lands, P3-8).

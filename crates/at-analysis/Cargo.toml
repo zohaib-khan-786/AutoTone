@@ -1,0 +1,11 @@
+[package]
+name = "at-analysis"
+description = "Scene analysis and classical auto: histograms, statistics, noise/blur estimates, Suggestion generation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Declared per docs/02 §1: at-color, at-types (added when code lands, P1-3).

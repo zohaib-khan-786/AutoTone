@@ -1,0 +1,11 @@
+[package]
+name = "at-color"
+description = "Color science: primaries to matrices, OKLab/OKLCH, transfer functions, gamut mapping, ICC"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# at-types is added here when this crate first uses it (see docs/02 §1).
