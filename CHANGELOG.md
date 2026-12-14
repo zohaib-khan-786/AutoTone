@@ -34,9 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     white (f64 Gaussian elimination, f32 storage) — no matrix is typed from
     memory. Degenerate primary sets return `None` rather than panicking.
   - `Mat3` with f64 adjugate inversion and `distance_from_identity` for tests.
-  - OKLab per Ottosson's published M1/M2 (transcribed verbatim, accessed
-    2026-12-14) plus the `OkLch` polar form; inverse matrices are computed
-    from the forward ones so both directions are exact inverses.
+  - OKLab per Ottosson's definition using the **CSS Color 4 recalculated
+    M1/M2** (64-bit refit for a consistent reference white — the docs/03 §1
+    xy-derived D65; transcribed verbatim, accessed 2026-12-14) plus the
+    `OkLch` polar form; inverse matrices are computed from the forward ones
+    so both directions are exact inverses. White now lands on a = b = 0 at
+    f32 (measured a = 0.0, b = −1.7e-8; Ottosson's original 10-dp constants
+    left b ≈ −1.23e-4).
   - sRGB piecewise OETF/EOTF with exact `[0, 1]` endpoints (the power branch
     evaluates to 0.99999994 at 1.0 in f32), non-finite input → 0.
   - Gamut mapping by OKLCH chroma reduction at constant L and h: bisection
@@ -48,12 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     never hit the case (docs/03 §7).
   - 24 tests: Rec.2020 Y row ≈ 0.2627/0.6780/0.0593, published sRGB→XYZ
     matrix, matrix columns reproducing each primary, white → L=1, a=b=0
-    (5e-4 tolerance with the measured M1-fit residual documented),
-    Ottosson's published XYZ→Lab pairs, sRGB reference OKLab values,
-    round-trip < 1e-5 in both directions (grid + property tests), OETF
-    reference values + monotonicity, no NaN/Inf for pixels in [−0.1, 100]
-    (docs/09 §5.4), gamut output in [0,1] after OETF and hue drift ≤ 2°
-    (docs/09 §5.8), iteration budget, and degenerate primaries.
+    (tightened to 1e-6 after the CSS Color 4 matrix switch; was 5e-4 with
+    the Ottosson-original constants), Ottosson's published XYZ→Lab pairs,
+    sRGB reference OKLab values (tightened to 1e-5; measured worst 4.8e-7,
+    was 1.2e-4), round-trip < 1e-5 in both directions (grid + property
+    tests), OETF reference values + monotonicity, no NaN/Inf for pixels in
+    [−0.1, 100] (docs/09 §5.4), gamut output in [0,1] after OETF and hue
+    drift ≤ 2° (docs/09 §5.8), iteration budget, and degenerate primaries.
   - `proptest 1.12.0` (already pinned) as the crate's dev-dependency.
 
 - **P0-5 — `at-types`: core value types** (first real code in the workspace):
