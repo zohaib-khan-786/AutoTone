@@ -1,4 +1,5 @@
 [submodule "crates/vendored/libraw"]
 	path = crates/vendored/libraw
 	url = https://github.com/LibRaw/LibRaw.git
-	branch = 0.22.3
+	# Pinned by the commit recorded in the superproject (tag 0.22.3), not by a
+	# branch: `branch` is deliberately absent so `--remote` cannot move it.
