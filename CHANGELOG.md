@@ -105,8 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     them against the manifest.
   - `testdata/MANIFEST` pins license, source URL, camera model, byte count
     and sha256 per file; it is the single source of truth for the corpus
-    tools and records what was deliberately not fetched (CR2, a photo-sized
-    16-bit TIFF, progressive/CMYK JPEG).
+    tools and records what was deliberately not fetched (CR2, ORF/RW2/PEF/SRW,
+    a photo-sized 16-bit TIFF, progressive/CMYK JPEG).
   - The Samsung SM-G950U phone DNG (18,725,824 bytes) overflows the budget:
     it lives in gitignored `testdata/corpus/`, fetched and checksummed by
     `just setup-corpus` (retry with backoff) and verified offline by

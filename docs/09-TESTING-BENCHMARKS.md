@@ -37,6 +37,16 @@
 - Files: truncated/corrupt, weird dimensions (1×N, huge panoramas), multi-frame DNG, unusual orientations, embedded wrong ICC, 16-bit TIFF.
 - Provenance and license recorded per file.
 
+*Status (2026-12-14): the first samples are in — nine CC0/public-domain files
+fetched on the human's instruction (raw.pixls.us: NEF, CR3, ARW, X-Trans RAF,
+Pixel phone DNG; files-sample.com: baseline JPEG; libtiff pics: 16-bit RGB
+TIFF; plus a truncated and a bit-flipped NEF derived from the first), 48,490,639
+of the 50,000,000 budget bytes committed through git-lfs, provenance and sha256
+per file in `testdata/MANIFEST`. The Samsung phone DNG overflows the budget and
+lives in the external corpus (`just setup-corpus`). Synthetic charts land with
+P0-8; own-shot crops, the remaining LibRaw formats (CR2, ORF, RW2, PEF, SRW)
+and the ≥150-RAW volume are still outstanding.*
+
 ## 4. Golden image tests
 
 - Harness renders `(input, Adjustments, backend)` → compares with stored expected using the tolerances above; on failure writes `diff.png`, `actual.png`, JSON report.

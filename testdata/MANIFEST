@@ -159,6 +159,10 @@
       "reason": "CR3 satisfies the 'one Canon CR2/CR3' requirement; the CC0 CR2 entries on raw.pixls.us are all older bodies and would add bytes to the 50 MB git budget"
     },
     {
+      "format": "ORF, RW2, PEF, SRW",
+      "reason": "docs/00 line 53 wants the corpus to cover every format LibRaw decodes; this round fetched only the formats requested (NEF/CR3/ARW/RAF/DNG/JPEG/TIFF). Add them as the external corpus grows toward the docs/09 section 3 target of >= 150 RAWs."
+    },
+    {
       "format": "16-bit TIFF (photo-sized)",
       "reason": "the only CC0 16-bit RGB TIFF found at photo size (hitokageproduction, 6008x4008) is 145 MB; the libtiff depth set is public domain and 19 KB, so it was preferred for the committed set"
     },
