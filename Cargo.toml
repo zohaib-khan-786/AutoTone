@@ -1,6 +1,10 @@
 [workspace]
 resolver = "2"
+# `fuzz/` is a separate cargo-fuzz project (nightly + sanitizer); exclude it so
+# `cargo build --workspace` stays on stable.
+exclude = ["fuzz"]
 members = [
+    "crates/libraw-sys",
     "crates/at-types",
     "crates/at-color",
     "crates/at-raw",
@@ -43,6 +47,8 @@ license = "LicenseRef-Proprietary"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 proptest = "=1.12.0"
+thiserror = "=2.0.21"
+png = "=0.18.1"
 
 [profile.dev]
 # Image pipelines are allocation heavy in debug; keep debug assertions but avoid

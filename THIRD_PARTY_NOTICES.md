@@ -9,7 +9,7 @@ Our own crates are excluded: they are `publish = false` and carry
 
 ## Overview
 
-- Apache License 2.0 - used by 41 crate(s)
+- Apache License 2.0 - used by 46 crate(s)
 - MIT License - used by 2 crate(s)
 - Unicode License v3 - used by 1 crate(s)
 
@@ -1101,9 +1101,11 @@ Used by:
 
 - `autocfg` 1.5.2 - https://github.com/cuviper/autocfg
 - `bitflags` 2.13.2 - https://github.com/bitflags/bitflags
+- `cc` 1.14.0 - https://github.com/rust-lang/cc-rs
 - `cfg-if` 1.0.5 - https://github.com/rust-lang/cfg-if
 - `errno` 0.3.15 - https://github.com/lambda-fairy/rust-errno
 - `fastrand` 2.5.0 - https://github.com/smol-rs/fastrand
+- `find-msvc-tools` 0.1.18 - https://github.com/rust-lang/cc-rs
 - `fnv` 1.0.7 - https://github.com/servo/rust-fnv
 - `linux-raw-sys` 0.12.1 - https://github.com/sunfishcode/linux-raw-sys
 - `num-traits` 0.2.19 - https://github.com/rust-num/num-traits
@@ -2167,7 +2169,10 @@ Used by:
 - `serde_core` 1.0.230 - https://github.com/serde-rs/serde
 - `serde_derive` 1.0.230 - https://github.com/serde-rs/serde
 - `serde_json` 1.0.157 - https://github.com/serde-rs/json
+- `shlex` 2.0.1 - https://github.com/comex/rust-shlex
 - `syn` 3.0.10 - https://github.com/dtolnay/syn
+- `thiserror-impl` 2.0.21 - https://github.com/dtolnay/thiserror
+- `thiserror` 2.0.21 - https://github.com/dtolnay/thiserror
 - `unicode-ident` 1.0.27 - https://github.com/dtolnay/unicode-ident
 
 ```text

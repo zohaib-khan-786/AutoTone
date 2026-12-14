@@ -1,0 +1,19 @@
+[package]
+name = "libraw-sys"
+description = "Build and link the pinned LibRaw submodule (no bindgen; a narrow C shim is the ABI)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+links = "libraw"
+build = "build.rs"
+
+# No Rust dependencies: this crate only compiles and links the vendored C++
+# library plus our shim. The FFI declarations live in `at-raw`, which is on the
+# short list of crates allowed to contain `unsafe` (CLAUDE.md §5b).
+[dependencies]
+
+[build-dependencies]
+cc = "=1.14.0"

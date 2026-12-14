@@ -9,4 +9,10 @@ authors.workspace = true
 publish = false
 
 [dependencies]
-# Declared per docs/02 §1: at-color, at-types (added when code lands, P0-7).
+# Dependency direction per docs/02 §1: at-types <- at-raw.
+at-types = { version = "0.1.0", path = "../at-types" }
+libraw-sys = { version = "0.1.0", path = "../libraw-sys" }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

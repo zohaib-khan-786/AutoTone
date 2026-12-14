@@ -34,6 +34,7 @@ allow = [
     "CC0-1.0",
     "Unlicense",
     "OpenSSL",
+    "CDDL-1.0",
 ]
 # GPL-*, AGPL-* and LGPL-* are NOT in this list and cargo-deny denies every
 # license that is not explicitly allowed, so the CLAUDE.md §6 rule 1 policy is
