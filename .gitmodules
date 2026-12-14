@@ -1,0 +1,4 @@
+[submodule "crates/vendored/libraw"]
+	path = crates/vendored/libraw
+	url = https://github.com/LibRaw/LibRaw.git
+	branch = 0.22.3
