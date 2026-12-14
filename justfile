@@ -117,8 +117,10 @@ bench:
 # ---------------------------------------------------------------------------
 
 # autotone CLI: just cli -- auto in.NEF out.jpg
+# The `--` is required so just does not swallow flags such as --version, but it
+# must not reach the binary, so it is stripped here.
 cli *ARGS:
-    cargo run -p at-cli -- {{ARGS}}
+    @if [ "${1-}" = "--" ]; then shift; fi; cargo run -p at-cli -- "$@"
 
 # Tauri dev server for the Windows desktop app.
 desktop:
