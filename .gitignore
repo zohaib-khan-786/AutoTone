@@ -37,5 +37,8 @@ dist/
 # regenerated on demand, never committed as binaries.
 /testdata/fuzz/
 
+# `at-cli dump-preview` output (P0-7 verification), regenerated on demand.
+/testdata/previews/
+
 # NOTE: Cargo.lock is intentionally NOT ignored — lockfiles are committed
 # (docs/10 §"supply chain").

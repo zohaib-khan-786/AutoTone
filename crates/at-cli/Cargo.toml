@@ -13,4 +13,8 @@ name = "autotone"
 path = "src/main.rs"
 
 [dependencies]
-# Declared per docs/02 §1: at-engine (added when code lands, P1-6).
+# at-engine (docs/02 §1) is added when the product commands land (P1-6).
+at-raw = { version = "0.1.0", path = "../at-raw" }
+png = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

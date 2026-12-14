@@ -67,6 +67,30 @@ fuzz-seeds:
 check-fuzz-seeds:
     python tools/make_fuzz_seeds.py --check
 
+# P0-9 smoke run on a stable toolchain: decode every generated fuzz seed once.
+# (Coverage-guided libFuzzer needs nightly + Linux/macOS; see fuzz/README.md.)
+fuzz-smoke:
+    cargo test -p at-raw --test fuzz_smoke -- --nocapture
+
+# Regenerate the synthetic charts (deterministic, Python stdlib only).
+charts:
+    python tools/make_charts.py
+
+# Decode every committed RAW at half size into gitignored testdata/previews/.
+dump-previews:
+    #!/bin/sh
+    set -eu
+    mkdir -p testdata/previews
+    for f in testdata/raw/*.NEF testdata/raw/*.nef testdata/raw/*.CR3 \
+             testdata/raw/*.cr3 testdata/raw/*.ARW testdata/raw/*.arw \
+             testdata/raw/*.RAF testdata/raw/*.raf testdata/raw/*.DNG \
+             testdata/raw/*.dng testdata/corpus/*.dng; do
+        [ -e "$f" ] || continue
+        case "$f" in *truncated*|*bitflip*) continue;; esac
+        cargo run -q -p at-cli -- dump-preview "$f" \
+            "testdata/previews/$(basename "${f%.*}").png"
+    done
+
 # ---------------------------------------------------------------------------
 # Build / test / lint
 # ---------------------------------------------------------------------------
@@ -134,9 +158,14 @@ notices:
 parity:
     @echo "DEFERRED(P0-8): parity harness not built yet (needs at-pipeline-ref + at-gpu)"
 
-# Golden-image tests (tolerance based).
+# Golden-image tests (tolerance based). Runs the synthetic chart cases.
 golden:
-    @echo "DEFERRED(P0-8): golden-image harness not built yet"
+    cargo run -q -p at-cli -- golden
+
+# Regenerate the golden images. Pixel-affecting changes also bump
+# PIPELINE_VERSION (CLAUDE.md §6 rule 9); the identity P0-8 renderer cannot.
+golden-update:
+    cargo run -q -p at-cli -- golden --update
 
 # Criterion benchmarks + regression gate.
 bench:
