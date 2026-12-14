@@ -1,0 +1,78 @@
+# 0000 — Toolchain pins
+
+Status: accepted
+Date: 2026-12-14
+
+## Context
+
+CLAUDE.md §5b requires toolchains and crate versions to be pinned at project
+start, with every pin **verified against the current stable release on the
+recording date** rather than copied from the spec documents. `rust-toolchain.toml`
+makes rustup install an exact compiler, so a bump is always a deliberate,
+reviewable change that updates this file in the same PR.
+
+## Decision
+
+Every tool below was run and its version printed on **2026-12-14** on
+Windows 10 0.0.19045 (x86_64), and is the version this repository is pinned to.
+
+### Rust toolchain (authoritative: `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`)
+
+| Tool | Pinned version | Recorded from |
+|---|---|---|
+| `rustc` | `1.100.1` (20ddd0171 2026-11-25) | `rustc --version` |
+| `cargo` | `1.100.1` (3acc79c0c 2026-11-05) | `cargo --version` |
+| `rustfmt` | `1.11.0-stable` (component of 1.100.1) | `cargo fmt --version` |
+| `clippy` | `0.1.100` (component of 1.100.1) | `cargo clippy --version` |
+| `rustup` | `1.29.3` (edbc831ce 2026-11-02) | `rustup --version` |
+| `rust-toolchain.toml` channel | `1.100.1`, profile `minimal`, components `rustfmt` + `clippy` | file |
+
+Edition: **2024** (`workspace.package.edition`), allowed by "edition 2021+" in
+CLAUDE.md §5b. `rust-version` (MSRV) = `1.100`.
+
+### Build and quality tools
+
+| Tool | Pinned version | Installed by | Notes |
+|---|---|---|---|
+| `just` | `1.59.0` | winget (`Casey.Just`) | recipe shell is `sh` |
+| `cargo-deny` | `0.22.3` | `cargo binstall` | config: `deny.toml` |
+| `cargo-audit` | `0.23.0` | `cargo binstall` | RustSec advisory DB |
+| `cargo-about` | `0.9.3` | `cargo binstall` | config: `about.toml`, template: `templates/notices.hbs` |
+| `cargo-nextest` | `0.9.152` (26ebeda79 2026-11-13) | `cargo binstall` | `just test` falls back to `cargo test` if absent |
+| `cargo-binstall` | `1.30.0` | prebuilt binary from GitHub releases | used by `just dev-tools` |
+
+### Host tooling (used by later phases, recorded for reference)
+
+| Tool | Version present on the recording machine | Needed by |
+|---|---|---|
+| `git` | `2.56.0.windows.4` | everything; provides `sh.exe` via `Git\usr\bin` |
+| `node` | `v26.13.1` | P2-4 desktop (Tauri + Vite) |
+| `npm` | `11.20.0` | P2-4 desktop |
+| `python` | `3.15.2` | P3-1 ml — **verify PyTorch wheel availability for 3.15 before pinning; may need a 3.12/3.13 venv** |
+| `winget` | present | tool bootstrap |
+
+### Rust crates
+
+No external crate is pinned yet: the workspace has zero third-party
+dependencies at Phase 0. **Policy:** when a crate from the approval table in
+`docs/01` is first added, its version is checked against crates.io at that
+moment, written as an exact `x.y.z` (no `^` ranges) in `[workspace.dependencies]`,
+and this file gets a row in the same PR.
+
+## Alternatives considered
+
+- **Pin `channel = "stable"`** — always latest, but silently changes pixel
+  output and CI results; rejected because determinism is a hard rule
+  (CLAUDE.md §6 rule 4).
+- **Leave pins in the specs** — the specs explicitly say not to trust version
+  numbers written from memory in the docs (CLAUDE.md §5b); rejected.
+
+## Consequences
+
+- Positive: reproducible builds, `rust-toolchain.toml` auto-installs the exact
+  compiler for anyone who clones, and every bump is a visible diff in this ADR.
+- Negative: upgrades are manual; a security advisory in a pinned tool requires
+  an explicit bump PR.
+- Follow-ups: P0-4 pins GitHub Actions by SHA (docs/11 §2); P3-1 pins the
+  Python/ML toolchain (uv, torch, onnxruntime) here or in a sibling ADR;
+  P0-7 records the pinned LibRaw submodule commit and its `libraw-sys` version.
