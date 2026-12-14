@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Decisions recorded 2026-12-14 (human escalation round, docs/13 §7):
+  - **License:** proprietary for now — `license = "LicenseRef-Proprietary"` with
+    `publish = false`; the human makes the final call before any public release.
+  - **P0-4 skipped for now:** CI skeleton is blocked on a private GitHub remote.
+    This is a deliberate deviation from roadmap order, logged here and in
+    `docs/DEFERRED.md` (not done silently).
+  - **Python for ML:** `ml/` will be pinned to 3.12/3.13 via `uv`, not the
+    system 3.15.2 (see `docs/adr/0000-toolchain-pins.md`).
+  - `docs/DEFERRED.md` now tracks every `DEFERRED(<id>)` job until a remote
+    exists and issues can be opened.
+  - `AGENTS.md` added, pointing at `CLAUDE.md` as the canonical instructions.
+
 - Phase 0 foundation (roadmap P0-1, P0-2, P0-3, P0-10):
   - Cargo workspace with all eleven crates from `docs/02` §1 as empty libs
     (`at-types`, `at-color`, `at-raw`, `at-io`, `at-analysis`,

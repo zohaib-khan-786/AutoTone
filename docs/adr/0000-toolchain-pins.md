@@ -48,7 +48,7 @@ CLAUDE.md §5b. `rust-version` (MSRV) = `1.100`.
 | `git` | `2.56.0.windows.4` | everything; provides `sh.exe` via `Git\usr\bin` |
 | `node` | `v26.13.1` | P2-4 desktop (Tauri + Vite) |
 | `npm` | `11.20.0` | P2-4 desktop |
-| `python` | `3.15.2` | P3-1 ml — **verify PyTorch wheel availability for 3.15 before pinning; may need a 3.12/3.13 venv** |
+| `python` | `3.15.2` present, **not used for ML** | P3-1 ml | Decision 2026-12-14: pin `ml/` to **3.12 or 3.13** via `uv` with `requires-python`, and verify PyTorch wheels exist at P3-1 (wheels lag new Python releases) |
 | `winget` | present | tool bootstrap |
 
 ### Rust crates

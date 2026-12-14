@@ -19,8 +19,12 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 authors = ["Autotone contributors"]
-# NOTE: no `license` key yet — the project license is a legal decision for the
-# human (CLAUDE.md §6b). Add it in the same change as the licensing ADR.
+# Proprietary for now (decision 2026-12-14, CLAUDE.md §6b): all rights reserved,
+# compatible with the LibRaw CDDL path and the MIT/Apache dependencies. The
+# human makes the final licensing decision before any public release or
+# open-sourcing; changing this is a legal decision, not an agent decision.
+# cargo-deny skips these crates via `[licenses] private.ignore` in deny.toml.
+license = "LicenseRef-Proprietary"
 
 [workspace.dependencies]
 # Workspace crates are referenced by `path` in each member as it gains code, so
