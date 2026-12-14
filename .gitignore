@@ -1,0 +1,30 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Python (ml/, Phase 3)
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+mlruns/
+
+# Node (apps/desktop, Phase 2)
+node_modules/
+dist/
+*.local
+
+# Logs and local scratch
+*.log
+/tmp/
+
+# NOTE: Cargo.lock is intentionally NOT ignored — lockfiles are committed
+# (docs/10 §"supply chain").

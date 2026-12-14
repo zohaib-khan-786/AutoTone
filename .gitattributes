@@ -1,0 +1,44 @@
+# Normalize line endings: shell hooks and justfile break with CRLF.
+* text=auto
+
+*.rs      text eol=lf
+*.toml    text eol=lf
+*.md      text eol=lf
+*.json    text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.py      text eol=lf
+*.kt      text eol=lf
+*.kts     text eol=lf
+*.ts      text eol=lf
+*.tsx     text eol=lf
+*.wgsl    text eol=lf
+*.sh      text eol=lf
+*.ps1     text eol=crlf
+justfile  text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.githooks/* text eol=lf
+
+# Binary assets — never convert.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.tif  binary
+*.tiff binary
+*.dng  binary
+*.nef  binary
+*.cr2  binary
+*.cr3  binary
+*.arw  binary
+*.raf  binary
+*.orf  binary
+*.rw2  binary
+*.pef  binary
+*.srw  binary
+*.heic binary
+*.heif binary
+*.avif binary
+*.onnx binary
+*.pdf  binary
