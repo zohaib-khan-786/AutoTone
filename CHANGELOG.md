@@ -87,6 +87,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `private = { ignore = true }` so our own `LicenseRef-Proprietary` crates
     are excluded from third-party notices, mirroring `deny.toml`.
 
+- **Test-data corpus for the decode path** (`testdata/`, human instruction
+  2026-12-14): nine samples committed through git-lfs — 48,490,639 bytes of
+  the 50 MB budget recorded in `testdata/MANIFEST`:
+  - raw.pixls.us CC0: Nikon D2H 12-bit lossy NEF, Canon EOS R6 CR3, Sony
+    ILCE-7S 14-bit ARW, Fujifilm X-S10 14-bit X-Trans RAF, Google Pixel 4 XL
+    phone DNG — each sha256 verified against the checksum the site publishes
+    next to the file.
+  - files-sample.com CC0: baseline (SOF0, not progressive) 8-bit JPEG,
+    1920×1280.
+  - libtiff `pics-3.8.0` public domain (`depth/README.txt` states verbatim:
+    “These files are hereby placed in the public domain.”): 16-bit RGB TIFF
+    (BitsPerSample 16,16,16), 73×43.
+  - Derived deterministically from the NEF: a 256 KiB truncated copy and a
+    full copy with exactly one bit flipped (byte offset 4096, XOR 0x01) for
+    robustness tests — `just corrupt-samples` regenerates and re-verifies
+    them against the manifest.
+  - `testdata/MANIFEST` pins license, source URL, camera model, byte count
+    and sha256 per file; it is the single source of truth for the corpus
+    tools and records what was deliberately not fetched (CR2, a photo-sized
+    16-bit TIFF, progressive/CMYK JPEG).
+  - The Samsung SM-G950U phone DNG (18,725,824 bytes) overflows the budget:
+    it lives in gitignored `testdata/corpus/`, fetched and checksummed by
+    `just setup-corpus` (retry with backoff) and verified offline by
+    `just check-corpus`. The raw.pixls.us Samsung SM-G973U entry was
+    rejected — its bytes are a JPEG (`FF D8 FF E0`), not a DNG.
+  - git-lfs: `testdata/raw/**` tracked in `.gitattributes`; the LFS hook
+    blocks merged into `.githooks/` per `git lfs update --manual`
+    (`pre-push` keeps `just test` first, then uploads LFS objects).
+
 ### Fixed
 
 - `just notices` rendered HTML-escaped quotes (`&quot;`) inside the Markdown
