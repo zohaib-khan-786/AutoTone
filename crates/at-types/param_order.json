@@ -14,7 +14,7 @@
     {"index": 9, "name": "saturation", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Global saturation; C' = C * (1 + saturation/100) (docs/03 D1)"},
     {"index": 10, "name": "clarity", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Local mid-tone contrast (clarity)"},
     {"index": 11, "name": "dehaze", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Atmospheric haze removal or addition"},
-    {"index": 12, "name": "sharpen_amount", "min": 0.0, "max": 150.0, "neutral": 0.0, "unit": "%", "description": "Unsharp mask strength; 0 is the identity (docs/09 section 5 item 1)"},
+    {"index": 12, "name": "sharpen_amount", "min": 0.0, "max": 150.0, "neutral": 0.0, "unit": "%", "description": "Additional unsharp mask strength on top of the fixed internal capture-sharpening stage (docs/03 section E3); 0 adds nothing"},
     {"index": 13, "name": "sharpen_radius", "min": 0.3, "max": 3.0, "neutral": 0.8, "unit": "ref-px", "description": "Unsharp mask sigma in reference pixels (docs/03 section 2)"},
     {"index": 14, "name": "sharpen_detail", "min": 0.0, "max": 100.0, "neutral": 50.0, "unit": "%", "description": "How much fine detail the unsharp mask targets"},
     {"index": 15, "name": "nr_luma", "min": 0.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Luminance noise reduction"},
@@ -25,7 +25,7 @@
     "indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   },
   "ranges_outside_param_order": [
-    {"name": "look_strength", "min": 0.0, "max": 1.0, "neutral": 1.0, "unit": "x", "description": "Blend strength of the selected look; 0 disables it"},
-    {"name": "rotate", "min": -5.0, "max": 5.0, "neutral": 0.0, "unit": "deg", "description": "Straighten rotation applied after geometry handling"}
+    {"name": "look_strength", "parent": "adjustments", "min": 0.0, "max": 1.0, "neutral": 1.0, "unit": "x", "description": "Blend strength of the selected look; 0 disables it"},
+    {"name": "rotate", "parent": "geometry", "min": -5.0, "max": 5.0, "neutral": 0.0, "unit": "deg", "description": "Straighten rotation applied after geometry handling"}
   ]
 }

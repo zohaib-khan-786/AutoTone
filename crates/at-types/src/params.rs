@@ -96,18 +96,20 @@ pub fn param_order_json() -> String {
         })
         .collect();
 
-    let other = [
-        crate::adjustments::LOOK_STRENGTH_RANGE,
-        crate::adjustments::ROTATE_RANGE,
+    let other: [(crate::adjustments::ParamRange, &str, &str); 2] = [
+        (
+            crate::adjustments::LOOK_STRENGTH_RANGE,
+            "look_strength",
+            "adjustments",
+        ),
+        (crate::geometry::ROTATE_RANGE, "rotate", "geometry"),
     ];
-    let other_names = ["look_strength", "rotate"];
     let other_json: Vec<String> = other
         .iter()
-        .zip(other_names.iter())
-        .map(|(r, name)| {
+        .map(|(r, name, parent)| {
             format!(
-                "    {{\"name\": \"{name}\", \"min\": {}, \"max\": {}, \"neutral\": {}, \
-                 \"unit\": \"{}\", \"description\": \"{}\"}}",
+                "    {{\"name\": \"{name}\", \"parent\": \"{parent}\", \"min\": {}, \"max\": {}, \
+                 \"neutral\": {}, \"unit\": \"{}\", \"description\": \"{}\"}}",
                 json_f32(r.min),
                 json_f32(r.max),
                 json_f32(r.neutral),

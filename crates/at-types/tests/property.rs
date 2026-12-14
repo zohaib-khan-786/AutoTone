@@ -22,7 +22,7 @@ fn any_finite() -> impl Strategy<Value = f32> {
 /// Values are written straight into the struct without clamping, so the clamp
 /// properties exercise genuinely out-of-range input.
 fn arb_adjustments() -> impl Strategy<Value = Adjustments> {
-    proptest::collection::vec(any_finite(), PARAM_ORDER_COUNT + 3).prop_map(|v| Adjustments {
+    proptest::collection::vec(any_finite(), PARAM_ORDER_COUNT + 1).prop_map(|v| Adjustments {
         exposure_ev: v[0],
         temperature: v[1],
         tint: v[2],
@@ -42,9 +42,25 @@ fn arb_adjustments() -> impl Strategy<Value = Adjustments> {
         nr_chroma: v[16],
         look_id: at_types::LookId::Natural,
         look_strength: v[PARAM_ORDER_COUNT],
-        crop: at_types::Crop::None,
-        rotate: v[PARAM_ORDER_COUNT + 1],
     })
+}
+
+/// A `Geometry` with arbitrary finite crop and rotation.
+///
+/// Crop and rotation live outside `Adjustments` (docs/02 §4, §10), so they
+/// need their own generator and their own clamp properties.
+fn arb_geometry() -> impl Strategy<Value = at_types::Geometry> {
+    (
+        any_finite(),
+        any_finite(),
+        any_finite(),
+        any_finite(),
+        any_finite(),
+    )
+        .prop_map(|(x, y, w, h, rotate)| at_types::Geometry {
+            crop: at_types::Crop::Rect { x, y, w, h },
+            rotate,
+        })
 }
 
 proptest! {
@@ -72,7 +88,24 @@ proptest! {
             );
         }
         prop_assert!((0.0..=1.0).contains(&a.look_strength));
-        prop_assert!((-5.0..=5.0).contains(&a.rotate));
+    }
+
+    /// docs/09 §5 item 3 — clamping twice changes nothing, for geometry too.
+    #[test]
+    fn geometry_clamp_is_idempotent(mut g in arb_geometry()) {
+        g.clamp();
+        let once = g.clone();
+        g.clamp();
+        prop_assert!((-5.0..=5.0).contains(&g.rotate));
+        if let Some((x, y, w, h)) = g.crop.rect() {
+            prop_assert!((0.0..=1.0).contains(&x));
+            prop_assert!((0.0..=1.0).contains(&y));
+            prop_assert!((0.0..=1.0).contains(&w));
+            prop_assert!((0.0..=1.0).contains(&h));
+            prop_assert!(x + w <= 1.0 + 1.0e-6);
+            prop_assert!(y + h <= 1.0 + 1.0e-6);
+        }
+        prop_assert_eq!(g, once);
     }
 
     /// docs/09 §5 item 3 — serde round-trip is exact, not approximately equal.
@@ -96,7 +129,16 @@ proptest! {
             prop_assert!(v.is_finite(), "{name} is not finite: {v}");
         }
         prop_assert!(a.look_strength.is_finite());
-        prop_assert!(a.rotate.is_finite());
+    }
+
+    /// docs/09 §5 item 4 — geometry clamping never lets NaN or Inf through.
+    #[test]
+    fn geometry_clamp_removes_nan_and_inf(mut g in arb_geometry()) {
+        g.clamp();
+        prop_assert!(g.rotate.is_finite());
+        if let Some((x, y, w, h)) = g.crop.rect() {
+            prop_assert!(x.is_finite() && y.is_finite() && w.is_finite() && h.is_finite());
+        }
     }
 
     /// A neutral edit is exactly neutral and serializes to a stable document.
@@ -371,10 +413,54 @@ fn unknown_sidecar_fields_are_rejected() {
         "highlights":0.0,"shadows":0.0,"whites":0.0,"blacks":0.0,"vibrance":0.0,
         "saturation":0.0,"clarity":0.0,"dehaze":0.0,"sharpen_amount":0.0,
         "sharpen_radius":0.8,"sharpen_detail":50.0,"nr_luma":0.0,"nr_chroma":0.0,
-        "look_id":"Natural","look_strength":1.0,"crop":{"None":null},"rotate":0.0,
+        "look_id":"Natural","look_strength":1.0,
         "mystery_field":1}"#;
     let res: Result<Adjustments, _> = serde_json::from_str(json);
     assert!(res.is_err(), "unknown field must be rejected");
+}
+
+/// The edit state carries `Geometry` next to `Adjustments`; both reject
+/// unknown keys, and a geometry document no longer fits `Adjustments`.
+#[test]
+fn geometry_is_a_separate_document() {
+    use at_types::{Crop, Geometry};
+
+    let geo = Geometry {
+        crop: Crop::Rect {
+            x: 0.1,
+            y: 0.2,
+            w: 0.5,
+            h: 0.4,
+        },
+        rotate: -1.5,
+    };
+    let json = serde_json::to_string(&geo).expect("serialize geometry");
+    let back: Geometry = serde_json::from_str(&json).expect("deserialize geometry");
+    assert_eq!(back, geo);
+
+    // `crop` and `rotate` are no longer `Adjustments` fields, so they are
+    // unknown keys there and must be rejected rather than silently dropped.
+    let mut obj: serde_json::Value =
+        serde_json::from_str(&serde_json::to_string(&Adjustments::neutral()).unwrap())
+            .expect("neutral is valid JSON");
+    obj["crop"] = serde_json::Value::Null;
+    obj["rotate"] = serde_json::json!(0.0);
+    let res: Result<Adjustments, _> = serde_json::from_value(obj);
+    assert!(
+        res.is_err(),
+        "crop/rotate must not deserialize into Adjustments"
+    );
+
+    // ...and geometry rejects unknown keys too.
+    let obj = serde_json::json!({"crop": null, "rotate": 0.0, "mystery": 1});
+    let res: Result<Geometry, _> = serde_json::from_value(obj);
+    assert!(res.is_err(), "unknown geometry field must be rejected");
+
+    // Neutral geometry is neutral, and clamping it changes nothing.
+    let mut n = Geometry::neutral();
+    assert!(n.is_neutral());
+    n.clamp();
+    assert_eq!(n, Geometry::neutral());
 }
 
 /// Every range maps into `[-1, 1]` and back without leaving the range.

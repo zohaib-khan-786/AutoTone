@@ -184,7 +184,7 @@ pub const PARAM_RANGES: [ParamRange; PARAM_ORDER_COUNT] = [
         max: 150.0,
         neutral: 0.0,
         unit: "%",
-        description: "Unsharp mask strength; 0 is the identity (docs/09 section 5 item 1)",
+        description: "Additional unsharp mask strength on top of the fixed internal capture-sharpening stage (docs/03 section E3); 0 adds nothing",
     },
     ParamRange {
         min: 0.3,
@@ -228,21 +228,16 @@ pub const LOOK_STRENGTH_RANGE: ParamRange = ParamRange {
     description: "Blend strength of the selected look; 0 disables it",
 };
 
-/// Range of [`Adjustments::rotate`] — not a `PARAM_ORDER` entry.
-pub const ROTATE_RANGE: ParamRange = ParamRange {
-    min: -5.0,
-    max: 5.0,
-    neutral: 0.0,
-    unit: "deg",
-    description: "Straighten rotation applied after geometry handling",
-};
-
 /// The complete parameter set for one edit (docs/02 §4).
 ///
 /// The first [`PARAM_ORDER_COUNT`] fields are exactly `PARAM_ORDER`, in order;
-/// the four after them are deliberately outside the ML contract. Every field
-/// has a range in [`PARAM_RANGES`] or the two dedicated constants above — the
-/// engine is the only place those numbers live (CLAUDE.md §6 rule 5).
+/// `look_id` and `look_strength` follow and are deliberately outside the ML
+/// contract. Crop and rotation are **not** here — they live in
+/// [`crate::Geometry`], because the sidecar keeps them at the top level
+/// (docs/02 §10) and the ML path does not predict them.
+///
+/// Every field has a range in [`PARAM_RANGES`] or [`LOOK_STRENGTH_RANGE`] —
+/// the engine is the only place those numbers live (CLAUDE.md §6 rule 5).
 ///
 /// Serde uses `deny_unknown_fields` so a sidecar written by a newer build is
 /// rejected loudly instead of silently dropping an edit (docs/09 §5 item 9).
@@ -270,8 +265,6 @@ pub struct Adjustments {
     // --- outside PARAM_ORDER ---
     pub look_id: crate::look::LookId,
     pub look_strength: f32,
-    pub crop: crate::crop::Crop,
-    pub rotate: f32,
 }
 
 impl Adjustments {
@@ -305,10 +298,11 @@ impl Adjustments {
         self.nr_luma = PARAM_RANGES[15].clamp(self.nr_luma);
         self.nr_chroma = PARAM_RANGES[16].clamp(self.nr_chroma);
         self.look_strength = LOOK_STRENGTH_RANGE.clamp(self.look_strength);
-        self.rotate = ROTATE_RANGE.clamp(self.rotate);
     }
 
     /// True when every parameter is exactly at its neutral point.
+    ///
+    /// Crop and rotation live in [`crate::Geometry`] and are checked there.
     pub fn is_neutral(&self) -> bool {
         PARAM_ORDER
             .iter()
@@ -316,8 +310,6 @@ impl Adjustments {
             .all(|(i, name)| self.get(name).is_some_and(|v| v == PARAM_RANGES[i].neutral))
             && self.look_id == crate::look::LookId::default()
             && self.look_strength == LOOK_STRENGTH_RANGE.neutral
-            && self.crop == crate::crop::Crop::default()
-            && self.rotate == ROTATE_RANGE.neutral
     }
 
     /// Read one of the 17 `PARAM_ORDER` parameters by name.
@@ -421,12 +413,15 @@ fn range_by_name(name: &str) -> Option<ParamRange> {
 impl Default for Adjustments {
     /// Every parameter at its neutral point.
     ///
-    /// `sharpen_amount` neutral is `0`, not the auto baseline of 40: docs/09 §5
-    /// item 1 requires a neutral edit to be an identity transform per stage,
-    /// and `Y' = Y + a·(Y − G_σ(Y))` is the identity only at `a = 0`. The
-    /// "baseline" in docs/02 §4 is what the auto rules (docs/04 §5) start from,
-    /// not the neutral default. `sharpen_radius` and `sharpen_detail` keep their
-    /// documented neutrals; they are inert while the amount is zero.
+    /// `sharpen_amount` neutral is `0` because the slider is **additional**
+    /// sharpening on top of the fixed internal capture-sharpening baseline
+    /// stage (docs/03 §E3, decided 2026-12-14). Two things require this:
+    /// docs/09 §5 item 1 says a neutral edit must equal the base render, and
+    /// the unsharp mask `Y' = Y + a·(Y − G_σ(Y))` is the identity only at
+    /// `a = 0`. The "capture sharpening baseline" is therefore a separate,
+    /// always-on stage driven by the blur score (docs/04 §5), not the slider's
+    /// default. `sharpen_radius` and `sharpen_detail` keep their documented
+    /// neutrals and are inert while the amount is zero.
     fn default() -> Self {
         Self {
             exposure_ev: 0.0,
@@ -448,8 +443,6 @@ impl Default for Adjustments {
             nr_chroma: 0.0,
             look_id: crate::look::LookId::Natural,
             look_strength: 1.0,
-            crop: crate::crop::Crop::None,
-            rotate: 0.0,
         }
     }
 }
