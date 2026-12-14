@@ -1,0 +1,6 @@
+#!/bin/sh
+# Pre-commit: formatting and lint must pass before a commit lands
+# (docs/13-AGENT-WORKFLOW.md §5).
+set -e
+just fmt-check
+just clippy

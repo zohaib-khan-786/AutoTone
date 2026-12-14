@@ -1,0 +1,4 @@
+# Stable options only (no nightly-only rustfmt flags: CI runs stable rustfmt).
+edition = "2024"
+newline_style = "Unix"
+max_width = 100

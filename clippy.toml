@@ -1,0 +1,3 @@
+# Clippy configuration. The warning set itself comes from `cargo clippy -D
+# warnings` in the justfile; this file carries configuration lints read at runtime.
+msrv = "1.100"

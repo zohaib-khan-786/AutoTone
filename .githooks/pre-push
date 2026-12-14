@@ -1,0 +1,5 @@
+#!/bin/sh
+# Pre-push: the test suite must pass before a push lands
+# (docs/13-AGENT-WORKFLOW.md §5).
+set -e
+just test

@@ -1,0 +1,9 @@
+# Pinned toolchain — verified current stable on the date recorded in
+# docs/adr/0000-toolchain-pins.md. Do not bump without updating that ADR.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+# Targets are added as the platforms that need them land:
+#   P4-1 aarch64-linux-android, P7-1 aarch64-apple-ios / x86_64-apple-ios
+targets = []

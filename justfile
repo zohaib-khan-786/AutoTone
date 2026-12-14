@@ -1,0 +1,133 @@
+# Autotone — task entry points.
+#
+# Command names are STABLE (CLAUDE.md §5): renaming one requires updating
+# CLAUDE.md, docs/13-AGENT-WORKFLOW.md and CI in the same change.
+#
+# Requirements: rustup, just >= 1.50 and `sh` on PATH.
+#   Windows: install Git for Windows and add `<Git>\usr\bin` to PATH (sh.exe).
+#   Run `just setup` once after cloning.
+
+set shell := ["sh", "-cu"]
+set positional-arguments := true
+
+export RUST_BACKTRACE := "1"
+
+# Show the available recipes.
+default:
+    @just --list
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+
+# Install toolchains, git hooks and developer tools; fetch test data.
+setup: toolchain hooks dev-tools
+    @echo "setup: OK"
+
+# Install the pinned toolchain and components from rust-toolchain.toml.
+toolchain:
+    rustup show active-toolchain
+    rustup component add rustfmt clippy
+
+# Enable the local git hooks (docs/13 §5): pre-commit = fmt+lint, pre-push = test.
+hooks:
+    git config core.hooksPath .githooks
+    @echo "hooks: core.hooksPath -> .githooks"
+
+# Install cargo developer tools that are missing (uses cargo-binstall).
+# Already-installed tools are skipped, so a repeat run needs no network.
+dev-tools:
+    @command -v cargo-binstall >/dev/null 2>&1 || cargo install cargo-binstall --locked
+    @for t in cargo-nextest cargo-deny cargo-audit cargo-about; do \
+        if command -v $t >/dev/null 2>&1; then echo "ok: $t"; else echo "installing: $t"; cargo binstall -y $t || exit 1; fi; \
+    done
+    @echo "DEFERRED(P0-8): testdata/ corpus + git-lfs fetch not set up yet"
+
+# ---------------------------------------------------------------------------
+# Build / test / lint
+# ---------------------------------------------------------------------------
+
+# cargo build --workspace
+build:
+    cargo build --workspace
+
+# Run the Rust test suite (cargo-nextest when available) plus ml unit tests.
+test: test-rs ml-test
+
+# Rust tests only. `--no-tests=pass` keeps Phase 0 (no tests yet) green; it is
+# a no-op once the first test lands.
+test-rs:
+    @if command -v cargo-nextest >/dev/null 2>&1; then cargo nextest run --workspace --no-tests=pass; else cargo test --workspace; fi
+
+# Python/ml unit tests (scaffolded in P3-1).
+ml-test:
+    @echo "DEFERRED(P3-1): ml unit tests — ml/ project not scaffolded yet"
+
+# cargo fmt --check, clippy -D warnings, eslint, ktlint
+lint: fmt-check clippy
+    @echo "DEFERRED(P2-4): eslint (apps/desktop) — desktop app not scaffolded yet"
+    @echo "DEFERRED(P4-2): ktlint (apps/android) — Android app not scaffolded yet"
+
+# Format the workspace in place.
+fmt:
+    cargo fmt --all
+
+# cargo fmt --check
+fmt-check:
+    cargo fmt --all --check
+
+# cargo clippy -D warnings
+clippy:
+    cargo clippy --workspace --all-targets -- -D warnings
+
+# ---------------------------------------------------------------------------
+# Legal / supply chain
+# ---------------------------------------------------------------------------
+
+# cargo deny check (licenses, advisories, bans)
+deny:
+    @if command -v cargo-deny >/dev/null 2>&1; then cargo deny check; else echo "DEFERRED(P0-3): cargo-deny not installed — run 'just setup'"; fi
+
+# cargo audit (RustSec advisories)
+audit:
+    @if command -v cargo-audit >/dev/null 2>&1; then cargo audit; else echo "DEFERRED(P0-3): cargo-audit not installed — run 'just setup'"; fi
+
+# Regenerate THIRD_PARTY_NOTICES.md from Cargo.lock (cargo-about).
+notices:
+    @if command -v cargo-about >/dev/null 2>&1; then cargo about generate --workspace -o THIRD_PARTY_NOTICES.md templates/notices.hbs; else echo "DEFERRED(P0-3): cargo-about not installed — run 'just setup'"; fi
+
+# ---------------------------------------------------------------------------
+# Image quality gates
+# ---------------------------------------------------------------------------
+
+# CPU-vs-GPU and Rust-vs-PyTorch parity suites.
+parity:
+    @echo "DEFERRED(P0-8): parity harness not built yet (needs at-pipeline-ref + at-gpu)"
+
+# Golden-image tests (tolerance based).
+golden:
+    @echo "DEFERRED(P0-8): golden-image harness not built yet"
+
+# Criterion benchmarks + regression gate.
+bench:
+    @echo "DEFERRED(P1-9): criterion benchmarks + regression gate not built yet"
+
+# ---------------------------------------------------------------------------
+# Apps
+# ---------------------------------------------------------------------------
+
+# autotone CLI: just cli -- auto in.NEF out.jpg
+cli *ARGS:
+    cargo run -p at-cli -- {{ARGS}}
+
+# Tauri dev server for the Windows desktop app.
+desktop:
+    @echo "DEFERRED(P2-4): Tauri desktop app not scaffolded yet"
+
+# ---------------------------------------------------------------------------
+# Aggregate
+# ---------------------------------------------------------------------------
+
+# Everything CI runs, locally.
+ci: fmt-check clippy test deny audit parity golden bench
+    @echo "ci: OK"
