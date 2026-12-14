@@ -80,6 +80,12 @@ fmt-check:
 clippy:
     cargo clippy --workspace --all-targets -- -D warnings
 
+# Regenerate crates/at-types/param_order.json from the Rust constants.
+# Rust is the single source of truth (CLAUDE.md §6 rule 5); a test fails if
+# the committed file drifts, so run this after changing PARAM_ORDER.
+gen-params:
+    AUTOTONE_UPDATE_PARAM_ORDER=1 cargo test -p at-types --test property param_order_json_matches_committed_file
+
 # ---------------------------------------------------------------------------
 # Legal / supply chain
 # ---------------------------------------------------------------------------

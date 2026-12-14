@@ -37,6 +37,12 @@ license = "LicenseRef-Proprietary"
 #
 # External crates from the approval table in docs/01 are declared here, one at a
 # time, with a verified current version, when a crate first needs them.
+# Exact `=x.y.z` pins (no `^` ranges) per docs/adr/0000-toolchain-pins.md: a
+# bump is a deliberate, reviewable diff that updates that ADR in the same PR.
+# Verified against crates.io on 2026-12-14.
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+proptest = "=1.12.0"
 
 [profile.dev]
 # Image pipelines are allocation heavy in debug; keep debug assertions but avoid

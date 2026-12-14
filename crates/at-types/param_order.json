@@ -1,0 +1,31 @@
+{
+  "pipeline_version": "0.1.0",
+  "param_order": ["exposure_ev", "temperature", "tint", "contrast", "highlights", "shadows", "whites", "blacks", "vibrance", "saturation", "clarity", "dehaze", "sharpen_amount", "sharpen_radius", "sharpen_detail", "nr_luma", "nr_chroma"],
+  "params": [
+    {"index": 0, "name": "exposure_ev", "min": -5.0, "max": 5.0, "neutral": 0.0, "unit": "EV", "description": "Exposure compensation in stops"},
+    {"index": 1, "name": "temperature", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "", "description": "White-balance temperature shift; full scale spans +/-60 mired along the Planckian locus (docs/03 B2)"},
+    {"index": 2, "name": "tint", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "", "description": "White-balance tint shift; full scale spans +/-0.02 delta-uv perpendicular to the Planckian locus (docs/03 B2)"},
+    {"index": 3, "name": "contrast", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Mid-tone contrast"},
+    {"index": 4, "name": "highlights", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Highlight recovery or push"},
+    {"index": 5, "name": "shadows", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Shadow lift or crush"},
+    {"index": 6, "name": "whites", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "White point"},
+    {"index": 7, "name": "blacks", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Black point"},
+    {"index": 8, "name": "vibrance", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Saturation of already-saturated colours, protecting skin tones"},
+    {"index": 9, "name": "saturation", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Global saturation; C' = C * (1 + saturation/100) (docs/03 D1)"},
+    {"index": 10, "name": "clarity", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Local mid-tone contrast (clarity)"},
+    {"index": 11, "name": "dehaze", "min": -100.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Atmospheric haze removal or addition"},
+    {"index": 12, "name": "sharpen_amount", "min": 0.0, "max": 150.0, "neutral": 0.0, "unit": "%", "description": "Unsharp mask strength; 0 is the identity (docs/09 section 5 item 1)"},
+    {"index": 13, "name": "sharpen_radius", "min": 0.3, "max": 3.0, "neutral": 0.8, "unit": "ref-px", "description": "Unsharp mask sigma in reference pixels (docs/03 section 2)"},
+    {"index": 14, "name": "sharpen_detail", "min": 0.0, "max": 100.0, "neutral": 50.0, "unit": "%", "description": "How much fine detail the unsharp mask targets"},
+    {"index": 15, "name": "nr_luma", "min": 0.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Luminance noise reduction"},
+    {"index": 16, "name": "nr_chroma", "min": 0.0, "max": 100.0, "neutral": 0.0, "unit": "%", "description": "Chroma noise reduction"}
+  ],
+  "ml_output": {
+    "names": ["exposure_ev", "temperature", "tint", "contrast", "highlights", "shadows", "whites", "blacks", "vibrance", "saturation"],
+    "indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  },
+  "ranges_outside_param_order": [
+    {"name": "look_strength", "min": 0.0, "max": 1.0, "neutral": 1.0, "unit": "x", "description": "Blend strength of the selected look; 0 disables it"},
+    {"name": "rotate", "min": -5.0, "max": 5.0, "neutral": 0.0, "unit": "deg", "description": "Straighten rotation applied after geometry handling"}
+  ]
+}
