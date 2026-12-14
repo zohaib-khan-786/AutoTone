@@ -4,27 +4,34 @@ This file lists the licenses of third-party projects used by this software.
 It is generated from `Cargo.lock` by `cargo about` - run `just notices` to
 regenerate it; do not edit it by hand.
 
+Our own crates are excluded: they are `publish = false` and carry
+`LicenseRef-Proprietary`, which is not a third-party license.
+
 {{#if overview}}
 ## Overview
 
-{{#each overview}}
-- [{{name}}](#{{id}}) - used by {{count}} crate(s)
+{{#each overview}}- {{name}} - used by {{count}} crate(s)
 {{/each}}
 {{else}}
 No third-party dependencies are present in `Cargo.lock` yet.
 {{/if}}
 
+## License texts
+
+Each entry below reproduces the license text exactly as the listed crates
+ship it. Crates are grouped by that text, not by license name, so the same
+license name legitimately appears more than once.
+
 {{#each licenses}}
-## {{name}}
+### {{name}}
 
 Used by:
 
-{{#each used_by}}
-- `{{crate.name}}` {{crate.version}}{{#if crate.repository}} - {{crate.repository}}{{else}} - <https://crates.io/crates/{{crate.name}}>{{/if}}
+{{#each used_by}}- `{{crate.name}}` {{crate.version}}{{#if crate.repository}} - {{crate.repository}}{{else}} - <https://crates.io/crates/{{crate.name}}>{{/if}}
 {{/each}}
 
 ```text
-{{text}}
+{{{text}}}
 ```
 
 {{/each}}
