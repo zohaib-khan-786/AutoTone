@@ -1,0 +1,59 @@
+# cargo-deny configuration — the legal gate for this project (CLAUDE.md §6 rule 1).
+# Policy source: docs/10-LEGAL-LICENSING-PRIVACY.md §"deny.toml".
+#
+# Allow list is explicit: anything not listed here fails the check, so a new
+# dependency with a new license type forces a human decision (CLAUDE.md §6b).
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+unused-allowed-license = "warn"
+# Our own crates are `publish = false` and deliberately carry no `license` key
+# yet: choosing the project license is a legal decision for the human
+# (CLAUDE.md §6b) and is tracked in docs/10 + an ADR before any release.
+private = { ignore = true }
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CC0-1.0",
+    "Unlicense",
+    "OpenSSL",
+]
+# GPL-*, AGPL-* and LGPL-* are NOT in this list and cargo-deny denies every
+# license that is not explicitly allowed, so the CLAUDE.md §6 rule 1 policy is
+# enforced by omission.
+#
+# CDDL-1.0 is intentionally absent here too: docs/10 allows it for LibRaw only,
+# "via exception". P0-7 adds:
+#   [[licenses.exceptions]]
+#   crate = "libraw-sys"
+#   allow = ["CDDL-1.0"]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = []
+skip = []
+skip-tree = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
