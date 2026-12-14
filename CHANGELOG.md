@@ -28,6 +28,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **P0-6 — `at-color`: colour science foundations** (docs/03 §1):
+  - `Chromaticity` / `RgbPrimaries` with `D65`, `SRGB`, `DISPLAY_P3` and
+    `REC2020` constants; RGB↔XYZ matrices are **computed** from primaries and
+    white (f64 Gaussian elimination, f32 storage) — no matrix is typed from
+    memory. Degenerate primary sets return `None` rather than panicking.
+  - `Mat3` with f64 adjugate inversion and `distance_from_identity` for tests.
+  - OKLab per Ottosson's published M1/M2 (transcribed verbatim, accessed
+    2026-12-14) plus the `OkLch` polar form; inverse matrices are computed
+    from the forward ones so both directions are exact inverses.
+  - sRGB piecewise OETF/EOTF with exact `[0, 1]` endpoints (the power branch
+    evaluates to 0.99999994 at 1.0 in f32), non-finite input → 0.
+  - Gamut mapping by OKLCH chroma reduction at constant L and h: bisection
+    with a documented `GAMUT_EPSILON = 1e-3` and a ≤ 12-iteration budget
+    (docs/03 §1, docs/09 §5.8).
+  - Numerical note in `oklab.rs`: where an LMS component crosses zero the
+    cube root's infinite derivative amplifies f32 XYZ quantisation to ~5e-3;
+    the spec's XYZ→OKLab→XYZ round trip is unaffected, and in-gamut colours
+    never hit the case (docs/03 §7).
+  - 24 tests: Rec.2020 Y row ≈ 0.2627/0.6780/0.0593, published sRGB→XYZ
+    matrix, matrix columns reproducing each primary, white → L=1, a=b=0
+    (5e-4 tolerance with the measured M1-fit residual documented),
+    Ottosson's published XYZ→Lab pairs, sRGB reference OKLab values,
+    round-trip < 1e-5 in both directions (grid + property tests), OETF
+    reference values + monotonicity, no NaN/Inf for pixels in [−0.1, 100]
+    (docs/09 §5.4), gamut output in [0,1] after OETF and hue drift ≤ 2°
+    (docs/09 §5.8), iteration budget, and degenerate primaries.
+  - `proptest 1.12.0` (already pinned) as the crate's dev-dependency.
+
 - **P0-5 — `at-types`: core value types** (first real code in the workspace):
   - `Adjustments` with all 21 fields, `clamp()`, `is_neutral()`, `get`/`set` by
     name, serde with `deny_unknown_fields`, and `to_normalized()` /

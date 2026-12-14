@@ -13,7 +13,7 @@ Work **top to bottom**. Do not start a phase until the previous phase's exit cri
 | P0-3 ✅ | `deny.toml` + `cargo-deny` + `cargo-audit` + notices generation (`cargo-about`) | S | `just deny` green; `THIRD_PARTY_NOTICES.md` generated |
 | P0-4 | CI skeleton (docs/11 §2: ci.yml) with caching, SHA-pinned actions | M | PR checks run green on Linux |
 | P0-5 ✅ | `at-types`: `Adjustments`, ranges, clamp, serde, `PARAM_ORDER` JSON export, `PIPELINE_VERSION` | S | Unit + property tests (docs/09 §5.3) pass |
-| P0-6 | `at-color`: primaries→matrices, OKLab/OKLCH, sRGB/P3 OETF, gamut map (CPU) | M | Tests per docs/03 §1; round-trip < 1e-5 |
+| P0-6 ✅ | `at-color`: primaries→matrices, OKLab/OKLCH, sRGB/P3 OETF, gamut map (CPU) | M | Tests per docs/03 §1; round-trip < 1e-5 |
 | P0-7 | LibRaw vendoring: submodule, `libraw-sys` (bindgen, C API), `build.rs` (demosaic packs OFF, zlib+jpeg ON), safe wrapper `at-raw::LibRawBackend` | L | Decodes sample NEF/CR3/ARW/DNG/RAF to linear Rec.2020 f32 with metadata; build-config test asserts GPL packs disabled |
 | P0-8 | Golden-image harness + parity harness skeleton + `testdata/` synthetic charts | M | `just golden` runs on synthetic charts |
 | P0-9 | Fuzz harness for LibRaw wrapper + JPEG decode with seed corpus | M | 60 s smoke run passes, ASan build documented |
