@@ -1,9 +1,17 @@
 //! OKLab colour space — Björn Ottosson's matrix formulation
 //! (<https://bottosson.github.io/posts/oklab/>, accessed 2026-12-14).
 //!
-//! The three matrices below are the constants published there, copied
-//! verbatim to `f64` so the round-trip tests are not fighting float noise.
-//! LMS values are `f32::cbrt`ed exactly as in the reference implementation.
+//! The matrices below are the **CSS Color 4** recalculated versions
+//! (<https://www.w3.org/TR/css-color-4/#oklab>, accessed 2026-12-14): the
+//! same definition, but with M1/M2 refitted at 64-bit precision for a
+//! *consistent reference white* (w3c/csswg-drafts#6642). That white is the
+//! xy-derived D65 of docs/03 §1 — `(0.3127, 0.3290)` → XYZ
+//! `(0.950456, 1.0, 1.089058)` — so white maps to `a = b = 0` exactly at
+//! f32 (measured: a = 0.0, b = −1.7e-8), where Ottosson's original 10-dp
+//! constants leave a residual of `b ≈ −1.2e-4`. Both directions are still
+//! stored as `f64` so the round-trip tests are not fighting float noise,
+//! and LMS values are `f32::cbrt`ed exactly as in the reference
+//! implementation.
 //!
 //! # Numerical note (docs/03 §7)
 //!
@@ -20,32 +28,39 @@ use crate::matrix::Mat3;
 
 /// `M1`: CIE XYZ (D65, scaled 0–1) → LMS.
 ///
-/// Row-major, transcribed verbatim from Ottosson's post.
+/// Row-major, transcribed verbatim from CSS Color 4 §"OKLab and OKLCH"
+/// ("XYZ ↔ LMS matrices recalculated for consistent reference white …
+/// recalculated for 64bit precision").
+// Digits kept as published so the transcription is checkable against the
+// spec; clippy would shorten them to the shortest f64 round trip, which is
+// the same value but no longer matches the source line-for-line.
+#[allow(clippy::excessive_precision)]
 const M1: [f64; 9] = [
-    0.8189330101,
-    0.3618667424,
-    -0.1288597137,
-    0.0329845436,
-    0.9293118715,
-    0.0361456387,
-    0.0482003018,
-    0.2643662691,
-    0.6338517070,
+    0.8190224379967030,
+    0.3619062600528904,
+    -0.1288737815209879,
+    0.0329836539323885,
+    0.9292868615863434,
+    0.0361446663506424,
+    0.0481771893596242,
+    0.2642395317527308,
+    0.6335478284694309,
 ];
 
 /// `M2`: cube-rooted LMS → OKLab.
 ///
-/// Row-major, transcribed verbatim from Ottosson's post.
+/// Row-major, transcribed verbatim from the same CSS Color 4 section.
+#[allow(clippy::excessive_precision)]
 const M2: [f64; 9] = [
-    0.2104542553,
-    0.7936177850,
-    -0.0040720468,
-    1.9779984951,
-    -2.4285922050,
-    0.4505937099,
-    0.0259040371,
-    0.7827717662,
-    -0.8086757660,
+    0.2104542683093140,
+    0.7936177747023054,
+    -0.0040720430116193,
+    1.9779985324311684,
+    -2.4285922420485799,
+    0.4505937096174110,
+    0.0259040424655478,
+    0.7827717124575296,
+    -0.8086757549230774,
 ];
 
 /// `M2` inverted, so `oklab_to_xyz` undoes `xyz_to_oklab` exactly (no second

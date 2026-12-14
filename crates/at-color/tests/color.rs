@@ -192,19 +192,20 @@ fn all_working_spaces_share_d65() {
 fn oklab_white_is_neutral() {
     // docs/03 §1: "tests: white → L=1, a=b=0".
     //
-    // Tolerance note: Ottosson published M1/M2 to 10 decimals, fitted against
-    // a white scaling of (0.9505, 1.0, 1.089), while docs/03 §1 fixes D65 at
-    // xy (0.3127, 0.3290) → XYZ (0.950456, 1.0, 1.089058). The residual on
-    // this white is measured: L off by 1.3e-6, a ≈ −2.2e-5, b ≈ −1.23e-4.
-    // So L is pinned to 1e-5 and a/b to 5e-4 (sub-milli, not bitwise zero).
+    // Tolerance note: with the CSS Color 4 recalculated M1/M2 (see oklab.rs)
+    // the matrices are fitted to exactly this white — xy (0.3127, 0.3290) →
+    // XYZ (0.950456, 1.0, 1.089058) — so a and b come out at f32 zero.
+    // Measured: L = 1.0, a = 0.0, b = −1.7e-8. Pinned at 1e-6, four orders
+    // tighter than the 5e-4 the original Ottosson constants needed
+    // (residual b ≈ −1.23e-4).
     let lab = xyz_to_oklab(white_xyz(&SRGB));
     assert!(
-        (lab.l - 1.0).abs() < 1.0e-5,
-        "white L = {}, expected 1 ± 1e-5",
+        (lab.l - 1.0).abs() < 1.0e-6,
+        "white L = {}, expected 1 ± 1e-6",
         lab.l
     );
-    assert!(lab.a.abs() < 5.0e-4, "white a = {}, expected ≈ 0", lab.a);
-    assert!(lab.b.abs() < 5.0e-4, "white b = {}, expected ≈ 0", lab.b);
+    assert!(lab.a.abs() < 1.0e-6, "white a = {}, expected 0", lab.a);
+    assert!(lab.b.abs() < 1.0e-6, "white b = {}, expected 0", lab.b);
 }
 
 #[test]
@@ -244,9 +245,11 @@ fn oklab_srgb_values_match_references() {
     //
     // Tolerance: the references assume white XYZ (0.95047, 1.0, 1.08883);
     // ours is the docs/03 §1 D65 (0.3127, 0.3290) → (0.950456, 1.0,
-    // 1.089058), and M1/M2 are published to 10 dp. Measured worst deviation
-    // over this table is 1.2e-4 (white, b-axis); 5e-4 pins the colour to
-    // sub-milli while absorbing that systematic offset.
+    // 1.089058). With the CSS Color 4 recalculated M1/M2 (see oklab.rs)
+    // fitted to exactly that white, the systematic offset is gone:
+    // measured worst deviation over this table is 4.8e-7 (green, a-axis),
+    // down from 1.2e-4 with Ottosson's original constants. 1e-5 pins the
+    // colour to sub-1e-5 while leaving headroom for f32 rounding.
     let cases: [([f32; 3], [f32; 3]); 8] = [
         ([1.0, 1.0, 1.0], [1.000000, 0.000000, 0.000000]),
         ([1.0, 0.0, 0.0], [0.627955, 0.224863, 0.125846]),
@@ -270,7 +273,7 @@ fn oklab_srgb_values_match_references() {
             ("b", got.b, want.b),
         ] {
             assert!(
-                (g - w).abs() < 5.0e-4,
+                (g - w).abs() < 1.0e-5,
                 "sRGB {rgb:?} → {label} = {g}, reference {w} (diff {})",
                 (g - w).abs()
             );
