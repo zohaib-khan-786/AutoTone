@@ -46,6 +46,8 @@ CLAUDE.md §5b. `rust-version` (MSRV) = `1.100`.
 | Tool | Version present on the recording machine | Needed by |
 |---|---|---|
 | `git` | `2.56.0.windows.4` | everything; provides `sh.exe` via `Git\usr\bin` |
+| MSVC Build Tools | `19.52.37029` (VS 18 BuildTools, `cl.exe` x64) | P0-7 LibRaw compiles through `cc`; verified 2026-12-14 |
+| LibRaw submodule | tag `0.22.3`, commit `cf02d66eb5c19d4e46df7aee0582e47a4918509a` | P0-7 decoding (docs/adr/0003) |
 | `node` | `v26.13.1` | P2-4 desktop (Tauri + Vite) |
 | `npm` | `11.20.0` | P2-4 desktop |
 | `python` | `3.15.2` present, **not used for ML** | P3-1 ml | Decision 2026-12-14: pin `ml/` to **3.12 or 3.13** via `uv` with `requires-python`, and verify PyTorch wheels exist at P3-1 (wheels lag new Python releases) |
@@ -62,6 +64,11 @@ table in `docs/01` §"Dependency approval table".
 | `serde` (with `derive`) | `1.0.230` | P0-5 `at-types` | MIT OR Apache-2.0 |
 | `serde_json` | `1.0.157` | P0-5 `at-types` | MIT OR Apache-2.0 |
 | `proptest` (dev) | `1.12.0` | P0-5 `at-types` | MIT OR Apache-2.0 |
+| `thiserror` | `2.0.21` | P0-7 `at-raw` | MIT OR Apache-2.0 |
+| `cc` (build) | `1.14.0` | P0-7 `libraw-sys` | MIT OR Apache-2.0 |
+| `png` | `0.18.1` | P0-7 `at-cli` dump-preview, P0-8 golden harness | MIT OR Apache-2.0 |
+| `libfuzzer-sys` | `0.4.13` | P0-9 `fuzz/` (nightly, Linux/macOS only) | MIT OR Apache-2.0 |
+| `cargo-fuzz` (tool) | `0.13.2` | P0-9; **not installed on this Windows machine** (libFuzzer needs Linux/macOS) | MIT OR Apache-2.0 |
 
 **Policy:** when a crate from the approval table in `docs/01` is first added,
 its version is checked against crates.io at that moment, written as an exact
@@ -85,4 +92,5 @@ same PR.
   an explicit bump PR.
 - Follow-ups: P0-4 pins GitHub Actions by SHA (docs/11 §2); P3-1 pins the
   Python/ML toolchain (uv, torch, onnxruntime) here or in a sibling ADR;
-  P0-7 records the pinned LibRaw submodule commit and its `libraw-sys` version.
+  P0-7 records the pinned LibRaw submodule commit and its `libraw-sys` version
+  (done: LibRaw 0.22.3, MSVC 19.52, `cc` 1.14.0).

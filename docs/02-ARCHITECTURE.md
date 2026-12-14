@@ -3,6 +3,7 @@
 ## 1. Crate map
 
 ```
+libraw-sys        builds and links the pinned LibRaw submodule + a narrow C shim (no bindgen; docs/adr/0003)
 at-types          Adjustments, ranges, ImageMeta, errors, PIPELINE_VERSION, IDs (no deps except serde)
 at-color          primaries→matrices, OKLab/OKLCH, transfer functions (sRGB, PQ later), gamut mapping, ICC (lcms2)
 at-raw            RawBackend trait; LibRawBackend (libraw-sys + safe wrapper); NativeBackend (Phase 7)

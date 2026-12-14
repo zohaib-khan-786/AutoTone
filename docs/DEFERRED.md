@@ -20,8 +20,10 @@ Until then, roadmap task IDs stand in for issue numbers.
 | P4-2 | `ktlint` for `apps/android` | `just lint` | Android app scaffold |
 | P3-1 | `just ml-test` (pytest) | `just test` | `ml/` project scaffold |
 | P3-1 | Pin `ml/` to Python **3.12 or 3.13** via `uv` (`requires-python`), verify PyTorch wheels exist — the machine currently has Python 3.15.2, which PyTorch wheels may not cover | decision 2026-12-14 | P3-1 scaffold |
-| P0-7 | Pre-generated `libraw-sys` bindings + regeneration script, so dev machines and CI never need libclang/LLVM | decision 2026-12-14 | P0-7 |
-| P0-7 | Verify MSVC Build Tools are installed (LibRaw compiles through `cc`) | decision 2026-12-14 | P0-7 |
+| P0-7 | `USE_ZLIB` and `USE_JPEG` are OFF: LibRaw needs a zlib and a libjpeg implementation, and neither is vendored yet. They only matter for floating-point DNGs and lossy-JPEG DNGs; no committed sample needs them (all six RAW samples, including the external Samsung DNG, decode with both off) | `crates/libraw-sys/build.rs` | **Deadline: before Phase 0 exits.** Human approves an option in ADR 0002 (license, binary size, build effort), then vendor it, turn the define on, and add a real sample for each variant; or amend docs/01 D2 to declare those DNG variants unsupported with a typed error |
+| P0-9 | Coverage-guided fuzzing (`cargo fuzz run`) is not available on Windows and needs nightly; the stable smoke runner (`just fuzz-smoke`, 25 seeds) is what runs locally | `fuzz/README.md` | Linux/macOS CI job (P0-4) running 60 s per target, then 30+ min nightly per docs/09 §7 |
+| P0-9 | `fuzz_jpeg_decode` target: `at-io` has no JPEG decoder yet | `fuzz/README.md` | P1-1 (`at-io` JPEG path) |
+| P0-8 | Parity harness skeleton: needs two backends to compare, so it cannot exist before `at-gpu` (P2-1) / PyTorch ops (P3-2). Deviation logged in CHANGELOG: P0-8 shipped the golden harness + synthetic charts *without* `at-pipeline-ref` | `just parity` | `at-pipeline-ref` stages (P1-2) and `at-gpu` (P2-1) |
 
 ## LFS in CI — required policy when `ci.yml` lands (P0-4)
 

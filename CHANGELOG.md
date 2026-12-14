@@ -28,6 +28,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **P0-9 — fuzz harness** (docs/09 §7):
+  - `fuzz/` is a separate cargo-fuzz project (excluded from the workspace) with
+    `fuzz_libraw_decode`; it writes each input to a temp file with an
+    extension guessed from the magic bytes, decodes it, and asserts that a
+    successful decode is still finite and in `[0,1]`.
+  - `just fuzz-smoke` runs the 25 generated seeds on a stable toolchain:
+    **25 seeds, 10 decoded, 15 rejected, 0 panics, ~21 s** (P0-9's 60 s smoke
+    run). libFuzzer itself needs nightly + Linux/macOS; that and the ASan recipe
+    are in `fuzz/README.md` and DEFERRED.
+  - `fuzz_jpeg_decode` waits for `at-io` (P1-1); there is no JPEG decoder yet.
+
+- **P0-8 — synthetic charts + golden harness**:
+  - `tools/make_charts.py` (Python stdlib only) writes four deterministic 8-bit
+    RGB charts into `testdata/charts/`: 16-step + continuous gray ramp, 24
+    reference patches, Siemens star with scale rings, and a seeded noise patch.
+  - `at-cli golden [--update]` reads `testdata/golden/cases.json`, renders each
+    chart through a `Renderer` trait, and compares per-channel with the stated
+    tolerance (0 for now). Expected PNGs are committed under
+    `testdata/golden/`. `just golden` runs it; `just golden-update` refreshes.
+  - **Deviation logged:** P0-8's *parity harness skeleton* is not built. It
+    needs two backends to compare and therefore cannot be honest before
+    `at-pipeline-ref`/`at-gpu` (docs/DEFERRED.md). The golden harness and charts
+    do **not** need `at-pipeline-ref`: the registered renderer is `identity`,
+    which pins the harness, PNG I/O and chart bytes until P1-2 plugs in stages.
+
+- **`at-cli dump-preview <raw> <out.png>`** (P0-7 verification): half-size
+  decode, fixed +1 EV exposure, sRGB OETF, 8-bit RGB PNG. Output goes to the
+  gitignored `testdata/previews/` (`just dump-previews`). I viewed the Pixel,
+  D2H and X-S10 previews: demosaic, exposure and colour are plausible.
+
+- **P0-7 follow-up — decode tests pinned to `testdata/MANIFEST`**:
+  - Every manifest sample with an `expected` block is decoded and checked for
+    geometry, ISO, make/model, CFA, positive WB gains normalised to green,
+    mean linear luminance range and `exposure_baseline_ev`.
+  - The six samples and their pins: D2H NEF 2482×1648 ISO 200 GBRG,
+    EOS R6 CR3 3407×2271 ISO 100 RGGB, ILCE-7S ARW 2784×1872 ISO 400 RGGB,
+    X-S10 RAF 6246×4170 ISO 160 X-Trans, Pixel 4 XL DNG 3700×2774 ISO 40 RGGB,
+    external Samsung SM-G950U DNG 2268×4032 ISO 50 GRBG. `just setup-corpus`
+    verifies the Samsung file (already present), and the test runs it.
+  - A test asserts LibRaw's output parameters against docs/03 §3.1:
+    `output_bps=16`, `output_color=8` (Rec.2020), `gamm={1,1}`,
+    `no_auto_bright=1`, `use_camera_wb=1`, `use_auto_wb=0`,
+    `use_camera_matrix=1`, `user_qual=11` (DHT), `highlight=0`,
+    `adjust_maximum_thr=0`, `fbdd_noiserd=0`.
+  - Clean-error evidence for unsupported DNGs: garbage with a `.dng` extension
+    is rejected. **No corpus file exercises `USE_JPEG`/`USE_ZLIB`**; patching the
+    Pixel DNG's first SOF3 marker to SOF0 still decoded in LibRaw 0.22.3, so it
+    is not a valid lossy-DNG sample. ADR 0002 lists the supply options for the
+    human, with a deadline before Phase 0 exits.
+
+- **P0-7 — LibRaw decode path** (docs/03 §3.1, docs/01 D2, ADR 0003):
+  - `crates/libraw-sys`: `build.rs` compiles the vendored LibRaw **0.22.3**
+    submodule (commit `cf02d66`) through `cc` with an explicit source list from
+    upstream's `Makefile.am` — not a glob, because LibRaw's `*_ph.cpp`
+    placeholders redefine real symbols. `LIBRAW_NODLL` for the static build.
+    The submodule was actually at `master` although the commit that added it
+    said "tag 0.22.3"; it is now checked out at the tag and `.gitmodules` no
+    longer claims a `branch` that does not exist.
+  - No bindgen (ADR 0003): `shim/at_libraw_shim.{h,cpp}` owns the `LibRaw`
+    object and exposes 15 C functions. `libraw-sys` is `#![forbid(unsafe_code)]`;
+    the `extern "C"` declarations and the safe wrapper stay in `at-raw`, one of
+    the three crates CLAUDE.md §5b allows `unsafe` in. A test compares
+    `sizeof(at_libraw_meta_t)` with the Rust `repr(C)` mirror, so layout drift
+    fails CI.
+  - GPL demosaic packs cannot be enabled silently: `build.rs` fails if
+    `src/demosaic` gains any file outside the six CDDL/LGPL implementations,
+    and a test asserts zero packs and DHT (`user_qual = 11`) as the demosaic.
+  - `at-raw`: `RawBackend`, `DecodeOptions { half_size }`, `DecodedImage`
+    (interleaved RGB f32, scene-linear Rec.2020, white level → 1.0), and
+    `LibRawBackend` mapping LibRaw output to `ImageMeta` (orientation, CFA
+    pattern from LibRaw's own `COLOR()` lookup, as-shot WB normalised to green,
+    black/white levels, RFC 3339 capture time, `exposure_baseline_ev = 0`
+    because `no_auto_bright` is set). Errors map LibRaw codes to
+    `RawError::{Unsupported, Corrupt, TooLarge, Empty, UnexpectedFormat, Io}`;
+    paths never appear in messages (privacy).
+  - 12 integration tests: NEF, CR3, ARW, X-Trans RAF and phone DNG decode with
+    finite pixels in `[0,1]`; half-size is ~¼ of the pixels; truncated,
+    bit-flipped and random-garbage inputs error without panicking; ABI size;
+    GPL/DHT build config; pinned version string.
+  - `thiserror 2.0.21` and `cc 1.14.0` added, pinned in
+    `docs/adr/0000-toolchain-pins.md`; `THIRD_PARTY_NOTICES.md` regenerated.
+  - `USE_ZLIB` and `USE_JPEG` stay **off** for now: neither zlib nor libjpeg is
+    vendored, and no committed sample needs them (DEFERRED(P0-7), ADR 0002).
+
 - **P0-6 — `at-color`: colour science foundations** (docs/03 §1):
   - `Chromaticity` / `RgbPrimaries` with `D65`, `SRGB`, `DISPLAY_P3` and
     `REC2020` constants; RGB↔XYZ matrices are **computed** from primaries and

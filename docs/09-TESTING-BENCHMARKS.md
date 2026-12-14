@@ -37,7 +37,11 @@
 - Files: truncated/corrupt, weird dimensions (1×N, huge panoramas), multi-frame DNG, unusual orientations, embedded wrong ICC, 16-bit TIFF.
 - Provenance and license recorded per file.
 
-*Status (2026-12-14): the first samples are in — nine CC0/public-domain files
+*Status (2026-12-14, P0-7/P0-8): all six RAW samples decode (NEF, CR3, ARW,
+X-Trans RAF, Pixel DNG, external Samsung DNG) and each is pinned in
+`testdata/MANIFEST` by geometry, ISO, CFA and mean linear luminance; the four
+synthetic charts are in `testdata/charts/` and the golden harness compares them
+(`just golden`). The first samples are in — nine CC0/public-domain files
 fetched on the human's instruction (raw.pixls.us: NEF, CR3, ARW, X-Trans RAF,
 Pixel phone DNG; files-sample.com: baseline JPEG; libtiff pics: 16-bit RGB
 TIFF; plus a truncated and a bit-flipped NEF derived from the first), 48,490,639
