@@ -4,8 +4,13 @@ description = "Core value types shared by the whole engine: Adjustments, ranges,
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 authors.workspace = true
 publish = false
 
 [dependencies]
-# serde arrives with P0-5 (Adjustments serialization + PARAM_ORDER JSON export).
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

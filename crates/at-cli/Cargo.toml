@@ -4,6 +4,7 @@ description = "autotone command line interface: auto, analyze, render, export, g
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 authors.workspace = true
 publish = false
 

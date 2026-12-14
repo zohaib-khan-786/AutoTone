@@ -4,6 +4,7 @@ description = "Image file I/O: JPEG/PNG/TIFF/WebP decode and encode, metadata an
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 authors.workspace = true
 publish = false
 
