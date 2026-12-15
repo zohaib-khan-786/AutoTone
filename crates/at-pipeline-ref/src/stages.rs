@@ -405,7 +405,7 @@ pub fn apply_blue_noise_dither(pixel: [f32; 3], pixel_index: usize) -> [f32; 3] 
     [
         (pixel[0] + offset_x).clamp(0.0, 1.0),
         (pixel[1] + offset_y).clamp(0.0, 1.0),
-        (pixel[2] + 0.001).clamp(0.0, 1.0),
+        (pixel[2] + offset_x + offset_y).clamp(0.0, 1.0),
     ]
 }
 
