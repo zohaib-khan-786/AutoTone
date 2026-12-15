@@ -28,6 +28,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **P1-1 — `at-io` (2026-12-15):**
+  - `decode_file` reads JPEG (`zune-jpeg`), PNG (`png`, 8/16-bit) and TIFF
+    (`tiff`, RGB/gray 8/16-bit) into **linear Rec.2020 f32**, normalised to
+    `[0, 1]`: EOTF-decode sRGB, sRGB → XYZ → Rec.2020 (matrices from
+    `at-color`). EXIF (make, model, ISO, shutter, aperture, focal length,
+    orientation, `DateTimeOriginal`) fills `ImageMeta`; malformed EXIF never
+    fails a decode.
+  - `encode_file` writes JPEG (`jpeg-encoder`, quality 1–100), PNG and TIFF
+    from that linear image. ICC and EXIF are copied **verbatim** for the same
+    format: APP1/APP2 payloads through `add_app_segment`, PNG `iCCP`/`eXIf`
+    chunks after `IHDR`. TIFF metadata copy and ICC *application* are **not**
+    done: a non-sRGB profile is preserved but sRGB is assumed, and
+    `meta.color_space` says so. 16-bit export and dithering are P1-7.
+  - `*.atedit.json` sidecar (docs/02 §10): `schema: 1`, `pipeline_version`,
+    `SourceRef { filename, size, sha256_head_1mb }`, mode, auto strength,
+    adjustments, per-parameter state, last suggestion, look, crop, rotate,
+    timestamp. `deny_unknown_fields`, range checks, schema check and
+    `PARAM_ORDER` key check; atomic write (temp + rename). Committed fixture
+    `testdata/sidecar/example.atedit.json`.
+  - 8 tests: decode of the three formats, PNG near-lossless round trip, JPEG
+    round trip with metadata, TIFF round trip, unsupported extension, corrupt
+    bytes (no panic), sidecar round trip + schema/unknown-field rejection.
+
+- **P0-7b — LibRaw codecs (2026-12-15, ADR 0002 option A):**
+  - Vendored **zlib 1.4** (`crates/vendored/zlib`) and **libjpeg-turbo
+    2.1.5.1** C-only (`crates/vendored/libjpeg-turbo`); 3.x was rejected
+    because it needs CMake-generated `src/wrapper/*` sources.
+  - `libraw-sys/build.rs` compiles both, writes `jconfig.h`/`jconfigint.h`
+    (no CMake), and defines `USE_JPEG` / `USE_ZLIB`; links `raw`, `jpeg`, `z`.
+    Measured release-binary cost: **+224,768 bytes (+219 KiB)**.
+  - `at_libraw_codec_features()` + `at_libraw_codec_selftest()` (embedded zlib
+    round trip and a 633-byte baseline JPEG), exposed as
+    `LibRawBackend::codec_features()` / `codec_selftest()` and asserted by
+    `optional_codecs_are_compiled_and_work`.
+  - **Exception logged:** no lossy-JPEG DNG or floating-point DNG sample exists
+    in the corpus, so the test proves the linked codecs, not LibRaw's DNG
+    branches (DEFERRED P0-7b).
+
+- **P0-4 — CI (2026-12-15):** `.github/workflows/ci.yml` with four jobs
+  (`lint`, `deny`, `test (ubuntu)`, `test (windows)`), every action pinned by
+  commit SHA, `permissions: contents: read`, `lfs: false` by default and
+  `lfs: true` + LFS cache only in the two test jobs, same steps as `just ci`,
+  plus `cargo-deny` and `cargo-audit`. No repository secrets are used.
+
 - **P0-9 — fuzz harness** (docs/09 §7):
   - `fuzz/` is a separate cargo-fuzz project (excluded from the workspace) with
     `fuzz_libraw_decode`; it writes each input to a temp file with an
