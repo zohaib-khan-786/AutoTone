@@ -7,8 +7,9 @@ use std::path::Path;
 use at_types::{CfaPattern, ColorSpace, ImageMeta, Orientation, SourceKind};
 
 use crate::error::IoError;
+use crate::icc::IccProfile;
 use crate::meta::metadata_from_exif;
-use crate::pixels::{InputSpace, rgb8_to_linear, rgb16_to_linear};
+use crate::pixels::{rgb8_to_linear, rgb16_to_linear};
 
 /// Container format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,9 +44,10 @@ impl Format {
 
 /// Decode a display-referred image file.
 ///
-/// Pixels are EOTF-decoded, converted to linear Rec.2020 f32 and normalised to
-/// `[0, 1]` white. A non-sRGB ICC profile is preserved in the container but not
-/// applied yet, so `meta.color_space` reports `Srgb` (the assumption).
+/// Pixels are converted from the **embedded ICC profile** to linear Rec.2020
+/// f32 and normalised to `[0, 1]` white; with no profile, sRGB is assumed. A
+/// profile we cannot parse (LUT-based, CMYK, truncated) is a typed error, not a
+/// silent sRGB guess, because a wrong assumption changes every colour.
 pub fn decode_file(path: &Path) -> Result<at_types::DecodedImage, IoError> {
     let format = Format::from_path(path)?;
     match format {
@@ -110,7 +112,9 @@ fn decode_jpeg(path: &Path) -> Result<at_types::DecodedImage, IoError> {
     if let Some(exif) = read_exif(path) {
         metadata_from_exif(&exif, &mut meta);
     }
-    Ok(rgb8_to_linear(width, height, &rgb, InputSpace::Srgb, meta))
+    let profile = jpeg_profile(path)?;
+    apply_profile(&mut meta, profile.as_ref());
+    Ok(rgb8_to_linear(width, height, &rgb, profile.as_ref(), meta))
 }
 
 fn decode_png(path: &Path) -> Result<at_types::DecodedImage, IoError> {
@@ -132,7 +136,10 @@ fn decode_png(path: &Path) -> Result<at_types::DecodedImage, IoError> {
         }
     };
     let mut meta = base_meta(info.width, info.height, bit_depth);
-    meta.has_icc = crate::preserve::png_has_icc(path)?;
+    let profile = crate::preserve::png_icc(path)?
+        .map(|raw| IccProfile::parse(&raw))
+        .transpose()?;
+    apply_profile(&mut meta, profile.as_ref());
 
     if bit_depth == 16 {
         let samples: Vec<u16> = data
@@ -146,7 +153,7 @@ fn decode_png(path: &Path) -> Result<at_types::DecodedImage, IoError> {
             info.width,
             info.height,
             &rgb,
-            InputSpace::Srgb,
+            profile.as_ref(),
             meta,
         ))
     } else {
@@ -155,7 +162,7 @@ fn decode_png(path: &Path) -> Result<at_types::DecodedImage, IoError> {
             info.width,
             info.height,
             &rgb,
-            InputSpace::Srgb,
+            profile.as_ref(),
             meta,
         ))
     }
@@ -221,27 +228,47 @@ fn decode_tiff(path: &Path) -> Result<at_types::DecodedImage, IoError> {
     match (result, color) {
         (R::U8(data), tiff::ColorType::RGB(8)) => {
             meta.bit_depth = 8;
-            Ok(rgb8_to_linear(width, height, &data, InputSpace::Srgb, meta))
+            Ok(rgb8_to_linear(width, height, &data, None, meta))
         }
         (R::U8(data), tiff::ColorType::Gray(8)) => {
             let rgb: Vec<u8> = data.iter().flat_map(|&g| [g, g, g]).collect();
-            Ok(rgb8_to_linear(width, height, &rgb, InputSpace::Srgb, meta))
+            Ok(rgb8_to_linear(width, height, &rgb, None, meta))
         }
         (R::U16(data), tiff::ColorType::RGB(16)) => {
             meta.bit_depth = 16;
-            Ok(rgb16_to_linear(
-                width,
-                height,
-                &data,
-                InputSpace::Srgb,
-                meta,
-            ))
+            Ok(rgb16_to_linear(width, height, &data, None, meta))
         }
         (R::U16(data), tiff::ColorType::Gray(16)) => {
             let rgb: Vec<u16> = data.iter().flat_map(|&g| [g, g, g]).collect();
-            Ok(rgb16_to_linear(width, height, &rgb, InputSpace::Srgb, meta))
+            Ok(rgb16_to_linear(width, height, &rgb, None, meta))
         }
         (_, other) => Err(IoError::Unsupported(format!("TIFF colour type {other:?}"))),
+    }
+}
+
+/// The ICC profile embedded in a JPEG's APP2 segments.
+fn jpeg_profile(path: &Path) -> Result<Option<IccProfile>, IoError> {
+    let payloads: Vec<Vec<u8>> = crate::preserve::jpeg_preserved_segments(path)?
+        .into_iter()
+        .filter(|(marker, _)| *marker == 2)
+        .map(|(_, payload)| payload)
+        .collect();
+    match crate::icc::icc_from_app2(&payloads)? {
+        Some(raw) => Ok(Some(IccProfile::parse(&raw)?)),
+        None => Ok(None),
+    }
+}
+
+fn apply_profile(meta: &mut ImageMeta, profile: Option<&IccProfile>) {
+    match profile {
+        Some(profile) => {
+            meta.has_icc = true;
+            meta.color_space = profile.space;
+        }
+        None => {
+            meta.has_icc = false;
+            meta.color_space = ColorSpace::Srgb;
+        }
     }
 }
 

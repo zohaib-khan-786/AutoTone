@@ -35,6 +35,20 @@ pub const D65: Chromaticity = Chromaticity {
     y: 0.3290,
 };
 
+/// D50 white, the ICC profile connection space white point.
+pub const D50: Chromaticity = Chromaticity {
+    x: 0.3457,
+    y: 0.3585,
+};
+
+/// Adobe RGB (1998) primaries, D65 white.
+pub const ADOBE_RGB: RgbPrimaries = RgbPrimaries {
+    red: Chromaticity { x: 0.640, y: 0.330 },
+    green: Chromaticity { x: 0.210, y: 0.710 },
+    blue: Chromaticity { x: 0.150, y: 0.060 },
+    white: D65,
+};
+
 /// sRGB / Rec. 709 primaries.
 pub const SRGB: RgbPrimaries = RgbPrimaries {
     red: Chromaticity { x: 0.640, y: 0.330 },
@@ -59,6 +73,48 @@ pub const REC2020: RgbPrimaries = RgbPrimaries {
     blue: Chromaticity { x: 0.131, y: 0.046 },
     white: D65,
 };
+
+/// Bradford chromatic adaptation from one white point to another.
+///
+/// `None` when a chromaticity is degenerate. The Bradford cone-response matrix
+/// is the one ICC profiles are built with, so a D50-adapted profile matrix
+/// adapts back to D65 with its exact inverse here.
+pub fn bradford_adapt(from: Chromaticity, to: Chromaticity) -> Option<Mat3> {
+    const BRADFORD: [[f64; 3]; 3] = [
+        [0.8951, 0.2664, -0.1614],
+        [-0.7502, 1.7135, 0.0367],
+        [0.0389, -0.0685, 1.0296],
+    ];
+    let cone = |c: Chromaticity| -> Option<[f64; 3]> {
+        if !(c.y.is_finite() && c.y > 0.0) {
+            return None;
+        }
+        let xyz = [c.x / c.y, 1.0, (1.0 - c.x - c.y) / c.y];
+        let mut out = [0.0f64; 3];
+        for (i, row) in BRADFORD.iter().enumerate() {
+            out[i] = row[0] * xyz[0] + row[1] * xyz[1] + row[2] * xyz[2];
+        }
+        Some(out)
+    };
+    let (src, dst) = (cone(from)?, cone(to)?);
+    let mut scale = [0.0f64; 9];
+    for i in 0..3 {
+        scale[i * 3 + i] = dst[i] / src[i];
+    }
+    let mut bradford = [0.0f64; 9];
+    for i in 0..3 {
+        for j in 0..3 {
+            bradford[i * 3 + j] = BRADFORD[i][j];
+        }
+    }
+    let bradford = Mat3::from_f64(bradford);
+    Some(
+        bradford
+            .invert()?
+            .product(Mat3::from_f64(scale))
+            .product(bradford),
+    )
+}
 
 impl RgbPrimaries {
     /// Linear RGB → CIE XYZ, computed from the chromaticities.

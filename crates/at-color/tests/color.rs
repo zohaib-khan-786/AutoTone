@@ -16,9 +16,9 @@
 //!   params."
 
 use at_color::{
-    Chromaticity, D65, DISPLAY_P3, GAMUT_EPSILON, MAX_GAMUT_ITERATIONS, OkLab, OkLch, REC2020,
-    RgbPrimaries, SRGB, decode_srgb, encode_srgb, is_in_gamut, map_to_gamut, oklab_to_xyz,
-    reduce_chroma, xyz_to_oklab,
+    ADOBE_RGB, Chromaticity, D50, D65, DISPLAY_P3, GAMUT_EPSILON, MAX_GAMUT_ITERATIONS, OkLab,
+    OkLch, REC2020, RgbPrimaries, SRGB, bradford_adapt, decode_srgb, encode_srgb, is_in_gamut,
+    map_to_gamut, oklab_to_xyz, reduce_chroma, xyz_to_oklab,
 };
 use proptest::prelude::*;
 
@@ -584,6 +584,60 @@ fn gamut_map_handles_extremes_without_panicking() {
         b: -0.9,
     };
     assert_eq!(map_to_gamut(lab, &SRGB), reduce_chroma(lab, &SRGB).0);
+}
+
+// ---------------------------------------------------------------------------
+// Chromatic adaptation (ICC D50 connection space)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn bradford_maps_one_white_to_the_other() {
+    let adapt = bradford_adapt(D65, D50).expect("adaptation matrix");
+    let d65_white = white_xyz(&SRGB);
+    let adapted = adapt.apply(d65_white);
+    let d50_white = white_xyz(&RgbPrimaries {
+        red: SRGB.red,
+        green: SRGB.green,
+        blue: SRGB.blue,
+        white: D50,
+    });
+    for (got, want) in adapted.iter().zip(d50_white) {
+        assert!(
+            (got - want).abs() < 1.0e-4,
+            "adapted white {adapted:?}, want {d50_white:?}"
+        );
+    }
+    // And back: the round trip is the identity within f32 rounding.
+    let back = bradford_adapt(D50, D65)
+        .expect("adaptation matrix")
+        .apply(adapted);
+    for (got, want) in back.iter().zip(d65_white) {
+        assert!((got - want).abs() < 1.0e-4, "round trip {back:?}");
+    }
+}
+
+#[test]
+fn adobe_rgb_primary_chromaticities_match_the_space() {
+    let m = ADOBE_RGB
+        .rgb_to_xyz()
+        .expect("Adobe RGB primaries are non-degenerate");
+    for (i, want) in [ADOBE_RGB.red, ADOBE_RGB.green, ADOBE_RGB.blue]
+        .iter()
+        .enumerate()
+    {
+        let mut unit = [0.0f32; 3];
+        unit[i] = 1.0;
+        let xyz = m.apply(unit);
+        let sum = xyz[0] + xyz[1] + xyz[2];
+        let (x, y) = (xyz[0] / sum, xyz[1] / sum);
+        assert!(
+            (x - want.x as f32).abs() < 1.0e-4 && (y - want.y as f32).abs() < 1.0e-4,
+            "Adobe RGB primary {i}: ({x}, {y}), want ({}, {})",
+            want.x,
+            want.y
+        );
+    }
+    assert_eq!(ADOBE_RGB.white, D65);
 }
 
 // ---------------------------------------------------------------------------

@@ -2,7 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use at_io::{EncodeOptions, Format, IoError, Mode, Sidecar, decode_file, encode_file, source_ref};
+use at_io::{
+    EncodeOptions, Format, IccProfile, IoError, Mode, Sidecar, decode_file, encode_file, source_ref,
+};
 use at_types::{ColorSpace, SourceKind};
 
 fn testdata() -> PathBuf {
@@ -127,6 +129,120 @@ fn tiff_round_trip_works() {
     let back = decode_file(&output).expect("decode back");
     assert_eq!((back.width, back.height), (73, 43));
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn icc_profiles_parse_and_are_classified() {
+    let dir = testdata().join("icc");
+    let cases = [
+        ("srgb.icc", ColorSpace::Srgb),
+        ("display_p3.icc", ColorSpace::DisplayP3),
+        ("adobe_rgb.icc", ColorSpace::AdobeRgb),
+    ];
+    for (file, expected) in cases {
+        let raw = std::fs::read(dir.join(file)).expect("profile fixture");
+        let profile = IccProfile::parse(&raw).expect("profile must parse");
+        assert_eq!(profile.space, expected, "{file}");
+        assert!(profile.description.is_some(), "{file} has no desc tag");
+        // A profile is the exact inverse of itself on its own white point.
+        let round = profile.from_linear(profile.to_linear([0.25, 0.5, 0.75]));
+        for (a, b) in round.iter().zip([0.25f32, 0.5, 0.75]) {
+            assert!((a - b).abs() < 0.01, "{file}: {round:?}");
+        }
+    }
+}
+
+fn chromaticity(linear_rec2020: [f32; 3]) -> (f32, f32) {
+    let xyz = at_color::REC2020
+        .rgb_to_xyz()
+        .expect("Rec.2020 matrix")
+        .apply(linear_rec2020);
+    let sum = xyz[0] + xyz[1] + xyz[2];
+    (xyz[0] / sum, xyz[1] / sum)
+}
+
+#[test]
+fn display_p3_png_lands_on_p3_chromaticities() {
+    let image = decode_file(&testdata().join("icc/display_p3_patches.png")).expect("decode p3");
+    assert_eq!(image.meta.color_space, ColorSpace::DisplayP3);
+    assert!(image.meta.has_icc);
+    let expected = [
+        (0.680, 0.320),
+        (0.265, 0.690),
+        (0.150, 0.060),
+        (0.3127, 0.3290),
+    ];
+    for (i, (ex, ey)) in expected.iter().enumerate() {
+        let pixel = [
+            image.pixels[i * 3],
+            image.pixels[i * 3 + 1],
+            image.pixels[i * 3 + 2],
+        ];
+        let (x, y) = chromaticity(pixel);
+        assert!(
+            (x - ex).abs() < 4.0e-3 && (y - ey).abs() < 4.0e-3,
+            "patch {i}: got ({x:.4}, {y:.4}), want ({ex}, {ey})"
+        );
+    }
+}
+
+#[test]
+fn adobe_rgb_png_lands_on_adobe_chromaticities() {
+    let image = decode_file(&testdata().join("icc/adobe_rgb_patches.png")).expect("decode adobe");
+    assert_eq!(image.meta.color_space, ColorSpace::AdobeRgb);
+    let expected = [(0.640, 0.330), (0.210, 0.710), (0.150, 0.060)];
+    for (i, (ex, ey)) in expected.iter().enumerate() {
+        let pixel = [
+            image.pixels[i * 3],
+            image.pixels[i * 3 + 1],
+            image.pixels[i * 3 + 2],
+        ];
+        let (x, y) = chromaticity(pixel);
+        assert!(
+            (x - ex).abs() < 4.0e-3 && (y - ey).abs() < 4.0e-3,
+            "patch {i}: got ({x:.4}, {y:.4}), want ({ex}, {ey})"
+        );
+    }
+}
+
+#[test]
+fn p3_export_keeps_the_profile_and_the_colour() {
+    let dir = tmpdir("icc");
+    let input = testdata().join("icc/display_p3_patches.png");
+    let image = decode_file(&input).expect("decode");
+    let output = dir.join("p3.png");
+    encode_file(
+        &output,
+        &image,
+        &EncodeOptions {
+            format: Format::Png,
+            ..EncodeOptions::default()
+        },
+        Some(&input),
+    )
+    .expect("encode");
+    let back = decode_file(&output).expect("decode back");
+    assert_eq!(back.meta.color_space, ColorSpace::DisplayP3);
+    assert!(back.meta.has_icc);
+    let max_diff = image
+        .pixels
+        .iter()
+        .zip(&back.pixels)
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f32, f32::max);
+    assert!(max_diff < 0.01, "max diff {max_diff}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn non_rgb_profiles_are_a_typed_error() {
+    let mut raw = std::fs::read(testdata().join("icc/display_p3.icc")).expect("profile");
+    raw[16..20].copy_from_slice(b"CMYK");
+    let err = IccProfile::parse(&raw).expect_err("CMYK must be rejected");
+    assert!(matches!(err, IoError::Unsupported(_)));
+
+    let short = IccProfile::parse(&[0u8; 8]).expect_err("short profile");
+    assert!(matches!(short, IoError::Unsupported(_)));
 }
 
 #[test]

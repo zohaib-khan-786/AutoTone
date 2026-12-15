@@ -20,3 +20,4 @@ png = { workspace = true }
 tiff = { workspace = true }
 kamadak-exif = { workspace = true }
 sha2 = { workspace = true }
+miniz_oxide = { workspace = true }

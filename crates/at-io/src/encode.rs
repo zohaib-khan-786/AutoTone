@@ -9,6 +9,7 @@ use at_types::DecodedImage;
 
 use crate::decode::Format;
 use crate::error::IoError;
+use crate::icc::{IccProfile, icc_to_png_iccp};
 use crate::pixels::linear_to_rgb8;
 use crate::preserve;
 
@@ -49,12 +50,40 @@ pub fn encode_file(
             "output would overwrite the metadata source".to_owned(),
         ));
     }
-    let rgb = linear_to_rgb8(image);
+    let profile = output_profile(opts, metadata_from)?;
+    let rgb = linear_to_rgb8(image, profile.as_ref());
     match opts.format {
-        Format::Jpeg => encode_jpeg(output, image, &rgb, opts, metadata_from),
-        Format::Png => encode_png(output, image, &rgb, opts, metadata_from),
+        Format::Jpeg => encode_jpeg(output, image, &rgb, opts, metadata_from, profile.as_ref()),
+        Format::Png => encode_png(output, image, &rgb, opts, metadata_from, profile.as_ref()),
         Format::Tiff => encode_tiff(output, image, &rgb),
     }
+}
+
+/// The profile we encode into: the source's own profile when it is present
+/// and supported (so the ICC tag stays true), otherwise sRGB (untagged).
+fn output_profile(
+    opts: &EncodeOptions,
+    metadata_from: Option<&Path>,
+) -> Result<Option<IccProfile>, IoError> {
+    if !opts.preserve_metadata {
+        return Ok(None);
+    }
+    let Some(source) = metadata_from else {
+        return Ok(None);
+    };
+    let raw = match Format::from_path(source) {
+        Ok(Format::Jpeg) => {
+            let payloads: Vec<Vec<u8>> = preserve::jpeg_preserved_segments(source)?
+                .into_iter()
+                .filter(|(marker, _)| *marker == 2)
+                .map(|(_, payload)| payload)
+                .collect();
+            crate::icc::icc_from_app2(&payloads)?
+        }
+        Ok(Format::Png) => preserve::png_icc(source)?,
+        _ => None,
+    };
+    raw.map(|raw| IccProfile::parse(&raw)).transpose()
 }
 
 fn encode_jpeg(
@@ -63,6 +92,7 @@ fn encode_jpeg(
     rgb: &[u8],
     opts: &EncodeOptions,
     metadata_from: Option<&Path>,
+    profile: Option<&IccProfile>,
 ) -> Result<(), IoError> {
     let width = u16::try_from(image.width)
         .map_err(|_| IoError::Unsupported("image is wider than 65535 px".to_owned()))?;
@@ -77,10 +107,19 @@ fn encode_jpeg(
             && Format::from_path(source).ok() == Some(Format::Jpeg)
         {
             for (marker, payload) in preserve::jpeg_preserved_segments(source)? {
+                // ICC is written from the profile we converted into, below.
+                if marker == 2 {
+                    continue;
+                }
                 encoder
                     .add_app_segment(marker, payload)
                     .map_err(|e| IoError::Corrupt(e.to_string()))?;
             }
+        }
+        if let Some(profile) = profile {
+            encoder
+                .add_icc_profile(&profile.raw)
+                .map_err(|e| IoError::Corrupt(e.to_string()))?;
         }
         encoder
             .encode(rgb, width, height, jpeg_encoder::ColorType::Rgb)
@@ -95,6 +134,7 @@ fn encode_png(
     rgb: &[u8],
     opts: &EncodeOptions,
     metadata_from: Option<&Path>,
+    profile: Option<&IccProfile>,
 ) -> Result<(), IoError> {
     let file = File::create(output).map_err(|e| IoError::Io(e.to_string()))?;
     let mut encoder = png::Encoder::new(BufWriter::new(file), image.width, image.height);
@@ -104,15 +144,22 @@ fn encode_png(
         .write_header()
         .map_err(|e| IoError::Corrupt(e.to_string()))?;
 
+    if let Some(profile) = profile {
+        writer
+            .write_chunk(
+                png::chunk::ChunkType(*b"iCCP"),
+                &icc_to_png_iccp(&profile.raw),
+            )
+            .map_err(|e| IoError::Corrupt(e.to_string()))?;
+    }
     if opts.preserve_metadata
         && let Some(source) = metadata_from
         && Format::from_path(source).ok() == Some(Format::Png)
+        && let Some(exif) = preserve::png_exif(source)?
     {
-        for (kind, data) in preserve::png_preserved_chunks(source)? {
-            writer
-                .write_chunk(kind, &data)
-                .map_err(|e| IoError::Corrupt(e.to_string()))?;
-        }
+        writer
+            .write_chunk(png::chunk::ChunkType(*b"eXIf"), &exif)
+            .map_err(|e| IoError::Corrupt(e.to_string()))?;
     }
     writer
         .write_image_data(rgb)

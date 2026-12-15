@@ -49,20 +49,22 @@ pub fn jpeg_preserved_segments(path: &Path) -> Result<Vec<JpegSegment>, IoError>
     Ok(segments)
 }
 
-/// True when a PNG has an `iCCP` chunk.
-pub fn png_has_icc(path: &Path) -> Result<bool, IoError> {
-    Ok(png_chunks(path)?.iter().any(|(kind, _)| kind == b"iCCP"))
-}
-
-/// PNG ancillary chunks worth keeping: `iCCP` (ICC) and `eXIf` (EXIF).
-pub fn png_preserved_chunks(path: &Path) -> Result<Vec<(png::chunk::ChunkType, Vec<u8>)>, IoError> {
-    let mut kept = Vec::new();
+/// The raw ICC profile embedded in a PNG `iCCP` chunk, if any.
+pub fn png_icc(path: &Path) -> Result<Option<Vec<u8>>, IoError> {
     for (kind, data) in png_chunks(path)? {
-        if &kind == b"iCCP" || &kind == b"eXIf" {
-            kept.push((png::chunk::ChunkType(kind), data));
+        if &kind == b"iCCP" {
+            return crate::icc::icc_from_png_iccp(&data).map(Some);
         }
     }
-    Ok(kept)
+    Ok(None)
+}
+
+/// The `eXIf` chunk body of a PNG, if any.
+pub fn png_exif(path: &Path) -> Result<Option<Vec<u8>>, IoError> {
+    Ok(png_chunks(path)?
+        .into_iter()
+        .find(|(kind, _)| kind == b"eXIf")
+        .map(|(_, data)| data))
 }
 
 /// A raw PNG chunk: four-byte type and body.
