@@ -162,6 +162,58 @@
       }
     },
     {
+      "path": "testdata/corpus/float_bayer_rggb16.dng",
+      "bytes": 22140790,
+      "sha256": "9c28e00dc61b69f147dee24544193622de2d59a4ed43b4c994f0784d9b101b3a",
+      "storage": "corpus",
+      "format": "DNG",
+      "camera": "Panasonic DC-S5M2",
+      "description": "16-bit float Bayer RGGB DNG (Compression 8, deflate): the USE_ZLIB path",
+      "source": "https://hitokageproduction.com/files/imageSamples/dng.dng",
+      "source_page": "https://hitokageproduction.com/article/88",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "source page dedicates the sample set to the public domain (CC0); sha256 recorded here and checked by tools/fetch_corpus.py",
+      "notes": "proves the ADR 0002 option A codec path: LibRaw needs USE_ZLIB to inflate this file. Kept out of git (22 MB) - fetch with `just setup-corpus`.",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 + zlib 1.4 (ADR 0002 A) on 2026-12-15; mean is of the decoded linear RGB samples",
+        "width": 6008,
+        "height": 4008,
+        "iso": 100,
+        "cfa": "RGGB",
+        "mean_luma_range": [
+          0.09,
+          0.11
+        ]
+      }
+    },
+    {
+      "path": "testdata/corpus/lossy_jpeg_canon5d3.dng",
+      "bytes": 6193902,
+      "sha256": "159326856c29073e845c3c5a9ecf98c6474f43ca15798a88ad5e2baecd0664b7",
+      "storage": "corpus",
+      "format": "DNG",
+      "camera": "Canon EOS 5D Mark III",
+      "description": "lossy-JPEG DNG (Compression 34892, 8-bit LinearRaw, demosaiced): the USE_JPEG path",
+      "source": "https://raw.githubusercontent.com/visualcommons/gamut-dng-samples/main/adobe-dng-converter/canon-5d3/lossy.DNG",
+      "source_page": "https://github.com/visualcommons/gamut-dng-samples",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "verified": "repository README dedicates every image to CC0 and records upstream URL + SHA-256 in its MANIFEST.toml; our sha256 is recorded here and checked by tools/fetch_corpus.py",
+      "notes": "proves the ADR 0002 option A codec path: LibRaw needs USE_JPEG to decode Compression 34892. CFA is Other because the file is demosaiced LinearRaw. Kept out of git (6 MB) - fetch with `just setup-corpus`.",
+      "expected": {
+        "note": "regression pin: measured with LibRaw 0.22.3 + libjpeg-turbo 3.2.1 (ADR 0002 A) on 2026-12-15; mean is of the decoded linear RGB samples",
+        "width": 5760,
+        "height": 3840,
+        "iso": 200,
+        "cfa": "OTHER",
+        "mean_luma_range": [
+          0.08,
+          0.11
+        ]
+      }
+    },
+    {
       "path": "testdata/raw/baseline_1920.jpg",
       "bytes": 226074,
       "sha256": "8d3b2b926cc620008e087ec0427a04e9671bb0f5b1df1c4ed7e84e97a26016e4",

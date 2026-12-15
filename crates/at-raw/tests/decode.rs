@@ -76,6 +76,8 @@ fn cfa_from_manifest(name: &str) -> CfaPattern {
         "BGGR" => CfaPattern::BayerBGGR,
         "XTRANS" => CfaPattern::XTrans,
         "MONO" => CfaPattern::Mono,
+        // Demosaiced LinearRaw (lossy-JPEG DNG): LibRaw reports no CFA.
+        "OTHER" => CfaPattern::Other,
         other => panic!("unknown CFA in MANIFEST: {other}"),
     }
 }
