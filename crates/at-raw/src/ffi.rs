@@ -94,4 +94,6 @@ unsafe extern "C" {
     pub fn at_libraw_version() -> *const c_char;
     pub fn at_libraw_gpl_demosaic_packs() -> c_int;
     pub fn at_libraw_demosaic_quality() -> c_int;
+    pub fn at_libraw_codec_features() -> c_int;
+    pub fn at_libraw_codec_selftest() -> c_int;
 }

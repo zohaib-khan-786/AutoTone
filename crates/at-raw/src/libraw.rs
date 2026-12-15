@@ -72,6 +72,20 @@ impl LibRawBackend {
         unsafe { ffi::at_libraw_demosaic_quality() }
     }
 
+    /// Optional codecs compiled in: bit 0 = zlib (`USE_ZLIB`), bit 1 = libjpeg
+    /// (`USE_JPEG`). ADR 0002 option A enables both.
+    pub fn codec_features() -> u32 {
+        // SAFETY: pure read, no arguments, no state.
+        u32::try_from(unsafe { ffi::at_libraw_codec_features() }).unwrap_or(0)
+    }
+
+    /// Functional check of the linked codecs: bit 0 = zlib round trip, bit 1
+    /// = baseline JPEG decode. Returns the bits that passed.
+    pub fn codec_selftest() -> u32 {
+        // SAFETY: pure read, no arguments, no state.
+        u32::try_from(unsafe { ffi::at_libraw_codec_selftest() }).unwrap_or(0)
+    }
+
     /// `sizeof(at_libraw_meta_t)` as C sees it. The integration test compares
     /// this with the Rust mirror; both must agree (ABI guard).
     pub fn meta_struct_size() -> usize {

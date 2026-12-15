@@ -129,6 +129,14 @@ int at_libraw_gpl_demosaic_packs(void);
 /* Demosaic quality actually requested from LibRaw (11 = DHT). */
 int at_libraw_demosaic_quality(void);
 
+/* Optional codecs compiled into this build: bit 0 = zlib (USE_ZLIB),
+ * bit 1 = libjpeg (USE_JPEG). ADR 0002 option A. */
+int at_libraw_codec_features(void);
+
+/* Functional check of the linked codecs: bit 0 = zlib round trip, bit 1 =
+ * baseline JPEG decode. Returns the bits that passed. */
+int at_libraw_codec_selftest(void);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

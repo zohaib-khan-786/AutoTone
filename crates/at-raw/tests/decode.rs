@@ -274,6 +274,20 @@ fn gpl_demosaic_packs_are_disabled() {
 }
 
 #[test]
+fn optional_codecs_are_compiled_and_work() {
+    // ADR 0002 option A: USE_ZLIB and USE_JPEG are on, backed by the vendored
+    // zlib and libjpeg-turbo. The selftest exercises both libraries directly;
+    // no CC0 lossy-JPEG or floating-point DNG is in the corpus to drive
+    // LibRaw's own paths (documented in ADR 0002 and DEFERRED).
+    assert_eq!(LibRawBackend::codec_features(), 0b11, "zlib + libjpeg");
+    assert_eq!(
+        LibRawBackend::codec_selftest(),
+        0b11,
+        "both codecs must actually round-trip data"
+    );
+}
+
+#[test]
 fn meta_layout_matches_the_c_header() {
     assert_eq!(
         LibRawBackend::meta_struct_size(),

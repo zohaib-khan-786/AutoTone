@@ -216,4 +216,15 @@ int at_libraw_gpl_demosaic_packs(void) { return 0; }
 
 int at_libraw_demosaic_quality(void) { return AT_DEMOSAIC_DHT; }
 
+int at_libraw_codec_features(void) {
+  int features = 0;
+#ifdef USE_ZLIB
+  features |= 1;
+#endif
+#ifdef USE_JPEG
+  features |= 2;
+#endif
+  return features;
+}
+
 } /* extern "C" */

@@ -18,6 +18,7 @@
 mod adjustments;
 mod crop;
 mod geometry;
+mod image;
 mod look;
 mod meta;
 mod params;
@@ -26,6 +27,7 @@ mod pipeline;
 pub use adjustments::{Adjustments, LOOK_STRENGTH_RANGE, PARAM_RANGES, ParamRange};
 pub use crop::Crop;
 pub use geometry::{Geometry, ROTATE_RANGE};
+pub use image::DecodedImage;
 pub use look::LookId;
 pub use meta::{CfaPattern, ColorSpace, ImageMeta, Orientation, SourceKind};
 pub use params::{
