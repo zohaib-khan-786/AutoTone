@@ -10,7 +10,9 @@ sanitizer runtime.
 | Target | Covers | State |
 |---|---|---|
 | `fuzz_libraw_decode` | `at-raw::LibRawBackend` — open, unpack, demosaic, convert | runnable |
-| `fuzz_jpeg_decode` | `at-io` JPEG path | lands with P1-1 (no decoder yet) |
+| `fuzz_jpeg_decode` | `at-io` JPEG, PNG and TIFF decode | runnable |
+| `fuzz_sidecar` | `at-io` `*.atedit.json` parser + validation | runnable |
+| `fuzz_icc` | `at-io::IccProfile` parser and its conversions | runnable |
 
 ## Run it (Linux or macOS, nightly)
 
@@ -33,9 +35,14 @@ The equivalent check here is the stable-toolchain smoke test:
 just fuzz-smoke
 ```
 
-It decodes every generated seed once and fails on a panic or an out-of-range
-result (`crates/at-raw/tests/fuzz_smoke.rs`). It is a regression net, not a
-substitute for coverage-guided fuzzing.
+It runs `crates/at-raw/tests/fuzz_smoke.rs` (RAW seeds) and
+`crates/at-io/tests/fuzz_smoke.rs` (JPEG/PNG/TIFF, ICC, sidecar seeds). Every
+generated seed is parsed once and the test fails on a panic or an out-of-range
+result. It is a regression net, not a substitute for coverage-guided fuzzing.
+
+The seeds come from `just fuzz-seeds`, which writes `testdata/fuzz/` (RAW) and
+`testdata/fuzz/io/` (image containers, ICC profiles, sidecar JSON, including an
+intact copy of each so both parsers are actually exercised).
 
 ## Addressing sanitizers
 

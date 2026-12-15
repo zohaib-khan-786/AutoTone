@@ -32,7 +32,11 @@ MANIFEST = REPO / "testdata" / "MANIFEST"
 FUZZ = REPO / "testdata" / "fuzz"
 
 RAW_FORMATS = {"NEF", "CR3", "ARW", "RAF", "DNG"}
+IO_FORMATS = {"JPEG", "PNG", "TIFF"}
 TRUNC_POINTS = (25, 50, 90)
+# Seeds for the at-io fuzz targets live in a subdirectory: decoded image
+# containers, ICC profiles and sidecar JSON (docs/09 §7, ADR 0004).
+IO_DIR_NAME = "io"
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -40,6 +44,8 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def derive(source: bytes, variant: str) -> bytes:
+    if variant == "intact":
+        return source
     if variant == "headerflip":
         out = bytearray(source)
         out[0] ^= 0x01
@@ -120,6 +126,58 @@ def main() -> int:
                     "variant": variant,
                     "source": entry["path"],
                     "source_sha256": entry["sha256"],
+                }
+            )
+
+    io_dir = FUZZ / IO_DIR_NAME
+    io_dir.mkdir(parents=True, exist_ok=True)
+    io_sources: list[tuple[Path, bytes, str]] = []
+    for entry in manifest["files"]:
+        if entry["storage"] != "git-lfs" or entry["format"] not in IO_FORMATS:
+            continue
+        src = REPO / entry["path"]
+        source_bytes = src.read_bytes()
+        if sha256_bytes(source_bytes) != entry["sha256"]:
+            print(f"SOURCE MISMATCH: {entry['path']}", file=sys.stderr)
+            failed = True
+            continue
+        io_sources.append((src, source_bytes, "manifest"))
+    for icc in sorted((REPO / "testdata" / "icc").glob("*.icc")):
+        io_sources.append((icc, icc.read_bytes(), "committed-icc"))
+    sidecar = REPO / "testdata" / "sidecar" / "example.atedit.json"
+    if sidecar.is_file():
+        io_sources.append((sidecar, sidecar.read_bytes(), "committed-sidecar"))
+
+    for src, source_bytes, origin in io_sources:
+        variants = ("intact", "headerflip", "midflip", "trunc50")
+        if origin == "manifest":
+            variants = ("headerflip", "midflip", *(f"trunc{p}" for p in TRUNC_POINTS))
+        for variant in variants:
+            data = derive(source_bytes, variant)
+            dest = io_dir / variant_name(src, variant)
+            want_sha = sha256_bytes(data)
+            if args.check:
+                if not dest.is_file():
+                    print(f"missing: {dest.name} (run `just fuzz-seeds`)")
+                    failed = True
+                    continue
+                got = dest.read_bytes()
+                if sha256_bytes(got) != want_sha or len(got) != len(data):
+                    print(f"STALE: {dest.name} does not match its derivation")
+                    failed = True
+                    continue
+                print(f"ok: {dest.name} {len(got)} bytes")
+            else:
+                dest.write_bytes(data)
+                print(f"ok: {dest.name} {len(data)} bytes sha256={want_sha[:16]}...")
+            index.append(
+                {
+                    "path": f"testdata/fuzz/{IO_DIR_NAME}/{dest.name}",
+                    "bytes": len(data),
+                    "sha256": want_sha,
+                    "variant": variant,
+                    "source": src.name,
+                    "origin": origin,
                 }
             )
 

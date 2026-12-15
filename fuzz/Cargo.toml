@@ -18,9 +18,33 @@ libfuzzer-sys = "=0.4.13"
 [dependencies.at-raw]
 path = "../crates/at-raw"
 
+[dependencies.at-io]
+path = "../crates/at-io"
+
 [[bin]]
 name = "fuzz_libraw_decode"
 path = "fuzz_targets/fuzz_libraw_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_jpeg_decode"
+path = "fuzz_targets/fuzz_jpeg_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_sidecar"
+path = "fuzz_targets/fuzz_sidecar.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_icc"
+path = "fuzz_targets/fuzz_icc.rs"
 test = false
 doc = false
 bench = false

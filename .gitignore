@@ -42,3 +42,6 @@ dist/
 
 # NOTE: Cargo.lock is intentionally NOT ignored — lockfiles are committed
 # (docs/10 §"supply chain").
+
+# cargo-fuzz builds its own workspace with its own target dir.
+fuzz/target/

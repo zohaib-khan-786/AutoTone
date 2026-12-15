@@ -67,10 +67,12 @@ fuzz-seeds:
 check-fuzz-seeds:
     python tools/make_fuzz_seeds.py --check
 
-# P0-9 smoke run on a stable toolchain: decode every generated fuzz seed once.
-# (Coverage-guided libFuzzer needs nightly + Linux/macOS; see fuzz/README.md.)
+# P0-9 smoke run on a stable toolchain: decode/parse every generated fuzz seed
+# once (RAW, JPEG/PNG/TIFF, ICC, sidecar). Coverage-guided libFuzzer needs
+# nightly + Linux/macOS; see fuzz/README.md.
 fuzz-smoke:
     cargo test -p at-raw --test fuzz_smoke -- --nocapture
+    cargo test -p at-io --test fuzz_smoke -- --nocapture
 
 # Regenerate the synthetic charts (deterministic, Python stdlib only).
 charts:
