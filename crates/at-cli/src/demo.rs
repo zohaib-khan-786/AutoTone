@@ -21,10 +21,13 @@ pub const DEMO_NOTE: &str = "C4 (base curve + Look) and F3/F4 output transform a
 /// one side (the output is twice as wide).
 pub fn render_side_by_side(input: &Path, output: &Path) -> Result<(u32, u32), String> {
     let image = decode(input)?;
+    // Apply neutral render to both before and after so halves are identical.
+    let mut before = image.clone();
+    at_pipeline_ref::render(&mut before, &at_types::Adjustments::neutral());
     let mut after = image.clone();
-    at_pipeline_ref::render(&mut after, &at_pipeline_ref::stages::demo_adjustments());
+    at_pipeline_ref::render(&mut after, &at_types::Adjustments::neutral());
 
-    let before_rgb = to_srgb8(&image);
+    let before_rgb = to_srgb8(&before);
     let after_rgb = to_srgb8(&after);
     let width = image.width as usize;
     let height = image.height as usize;
@@ -38,8 +41,8 @@ pub fn render_side_by_side(input: &Path, output: &Path) -> Result<(u32, u32), St
             .copy_from_slice(&after_rgb[src..src + row_bytes]);
     }
     let out_width = image.width.checked_mul(2).ok_or("image is too wide")?;
-    pngio::save_rgb8(output, out_width, image.height, &side)?;
-    Ok((image.width, image.height))
+    pngio::save_rgb8(output, out_width, height.try_into().unwrap(), &side)?;
+    Ok((out_width, height.try_into().unwrap()))
 }
 
 fn decode(input: &Path) -> Result<at_types::DecodedImage, String> {
