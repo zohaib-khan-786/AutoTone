@@ -157,45 +157,38 @@ fn neutral_check(input: &Path) -> ExitCode {
     // Use pixel-wise iteration for safe access
     let pixel_count = std::cmp::min(before_rgb.len(), after_rgb.len()) / 3;
 
-    // Use i32 for accumulation
-    let mut left_sum = [0i32; 3];
-    let mut right_sum = [0i32; 3];
-    let mut left_count = 0i64;
-    let mut right_count = 0i64;
-    let mut max_diff = 0;
+    // Use i64 for accumulation so large images do not overflow.
+    let mut left_sum = [0i64; 3];
+    let mut right_sum = [0i64; 3];
+    let mut max_diff = 0i64;
 
     for pixel_idx in 0..pixel_count {
-        // Left half pixel (before)
-        let b = before_rgb[pixel_idx * 3] as i32;
-        let g = before_rgb[pixel_idx * 3 + 1] as i32;
-        let r = before_rgb[pixel_idx * 3 + 2] as i32;
-        left_sum[0] += b as i32;
-        left_sum[1] += g as i32;
-        left_sum[2] += r as i32;
-        left_count += 1;
+        let lb = before_rgb[pixel_idx * 3] as i64;
+        let lg = before_rgb[pixel_idx * 3 + 1] as i64;
+        let lr = before_rgb[pixel_idx * 3 + 2] as i64;
+        left_sum[0] += lb;
+        left_sum[1] += lg;
+        left_sum[2] += lr;
 
-        // Right half pixel (after)
-        let b = after_rgb[pixel_idx * 3] as i32;
-        let g = after_rgb[pixel_idx * 3 + 1] as i32;
-        let r = after_rgb[pixel_idx * 3 + 2] as i32;
-        right_sum[0] += b as i32;
-        right_sum[1] += g as i32;
-        right_sum[2] += r as i32;
-        right_count += 1;
+        let rb = after_rgb[pixel_idx * 3] as i64;
+        let rg = after_rgb[pixel_idx * 3 + 1] as i64;
+        let rr = after_rgb[pixel_idx * 3 + 2] as i64;
+        right_sum[0] += rb;
+        right_sum[1] += rg;
+        right_sum[2] += rr;
 
-        // Max channel-wise diff between left and right halves
-        let db = (b - after_rgb[pixel_idx * 3] as i32).abs();
-        let dg = (g - after_rgb[pixel_idx * 3 + 1] as i32).abs();
-        let dr = (r - after_rgb[pixel_idx * 3 + 2] as i32).abs();
-        max_diff = max_diff.max(db).max(dg).max(dr);
+        max_diff = max_diff
+            .max((lb - rb).abs())
+            .max((lg - rg).abs())
+            .max((lr - rr).abs());
     }
 
-    // Compute means
-    let mut left_mean = [0i32; 3];
-    let mut right_mean = [0i32; 3];
+    let count = pixel_count as i64;
+    let mut left_mean = [0i64; 3];
+    let mut right_mean = [0i64; 3];
     for i in 0..3 {
-        left_mean[i] = left_sum[i] / left_count as i32;
-        right_mean[i] = right_sum[i] / right_count as i32;
+        left_mean[i] = if count == 0 { 0 } else { left_sum[i] / count };
+        right_mean[i] = if count == 0 { 0 } else { right_sum[i] / count };
     }
 
     println!(
