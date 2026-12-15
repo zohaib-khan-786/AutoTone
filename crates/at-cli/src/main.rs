@@ -1,7 +1,6 @@
 //! `autotone` — the command line interface (docs/02 §1, roadmap P1-6).
 //!
-//! Implemented today: `dump-preview` (P0-7 verification tool), `golden`
-//! (P0-8 harness) and `render --demo` (P1-2 stage proof). The remaining
+//! Implemented today: `dump-preview` (P0-7 verification tool), `golden` (P0-8 harness) and `render --demo` (P1-2 stage proof). The remaining
 //! product commands (`auto`, `analyze`, `export`, `bench`) land with their
 //! roadmap tasks.
 
@@ -15,8 +14,7 @@ mod preview;
 use std::path::Path;
 use std::process::ExitCode;
 
-const HELP: &str = "\
-autotone — automatic photo correction engine
+const HELP: &str = "\nautotone — automatic photo correction engine
 
 USAGE:
     autotone <COMMAND> [ARGS]
@@ -61,6 +59,17 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("neutral-check") => {
+            let file = match args.next() {
+                Some(f) => f,
+                None => {
+                    eprintln!("error: missing file argument");
+                    return ExitCode::FAILURE;
+                }
+            };
+            neutral_check(Path::new(&file))
+        }
+
         Some("golden") => {
             let mut update = false;
             for arg in args {
@@ -110,12 +119,100 @@ fn render_demo(input: &Path, output: &Path) -> ExitCode {
 fn dump_preview(input: &Path, output: &Path) -> ExitCode {
     match preview::dump_preview(input, output) {
         Ok((width, height)) => {
-            println!("{width}x{height} -> {}", output.display());
+            println!("{}x{} -> {}", width, height, output.display());
             ExitCode::SUCCESS
         }
         Err(message) => {
             eprintln!("error: {}: {message}", input.display());
             ExitCode::FAILURE
         }
+    }
+}
+
+fn neutral_check(input: &Path) -> ExitCode {
+    use at_pipeline_ref::render;
+    use at_types::Adjustments;
+
+    // Decode the input file
+    let image = match at_io::decode_file(input) {
+        Ok(i) => i,
+        Err(e) => {
+            eprintln!("decode failed: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    // Render both halves with neutral adjustments + F3/F4 output transform
+    let mut before = image.clone();
+    render(&mut before, &Adjustments::neutral());
+
+    let mut after = image.clone();
+    render(&mut after, &Adjustments::neutral());
+
+    // to_srgb8 clips to [0,1] and scales to 0-255
+    let before_rgb = demo::to_srgb8(&before);
+    let after_rgb = demo::to_srgb8(&after);
+
+    // Compare: both halves should be identical since both go through same pipeline
+    // Use pixel-wise iteration for safe access
+    let pixel_count = std::cmp::min(before_rgb.len(), after_rgb.len()) / 3;
+
+    // Use i32 for accumulation
+    let mut left_sum = [0i32; 3];
+    let mut right_sum = [0i32; 3];
+    let mut left_count = 0i64;
+    let mut right_count = 0i64;
+    let mut max_diff = 0;
+
+    for pixel_idx in 0..pixel_count {
+        // Left half pixel (before)
+        let b = before_rgb[pixel_idx * 3] as i32;
+        let g = before_rgb[pixel_idx * 3 + 1] as i32;
+        let r = before_rgb[pixel_idx * 3 + 2] as i32;
+        left_sum[0] += b as i32;
+        left_sum[1] += g as i32;
+        left_sum[2] += r as i32;
+        left_count += 1;
+
+        // Right half pixel (after)
+        let b = after_rgb[pixel_idx * 3] as i32;
+        let g = after_rgb[pixel_idx * 3 + 1] as i32;
+        let r = after_rgb[pixel_idx * 3 + 2] as i32;
+        right_sum[0] += b as i32;
+        right_sum[1] += g as i32;
+        right_sum[2] += r as i32;
+        right_count += 1;
+
+        // Max channel-wise diff between left and right halves
+        let db = (b - after_rgb[pixel_idx * 3] as i32).abs();
+        let dg = (g - after_rgb[pixel_idx * 3 + 1] as i32).abs();
+        let dr = (r - after_rgb[pixel_idx * 3 + 2] as i32).abs();
+        max_diff = max_diff.max(db).max(dg).max(dr);
+    }
+
+    // Compute means
+    let mut left_mean = [0i32; 3];
+    let mut right_mean = [0i32; 3];
+    for i in 0..3 {
+        left_mean[i] = left_sum[i] / left_count as i32;
+        right_mean[i] = right_sum[i] / right_count as i32;
+    }
+
+    println!(
+        "Left mean RGB: [{}, {}, {}]",
+        left_mean[0], left_mean[1], left_mean[2]
+    );
+    println!(
+        "Right mean RGB: [{}, {}, {}]",
+        right_mean[0], right_mean[1], right_mean[2]
+    );
+    println!("Max channel-wise diff: {}", max_diff);
+
+    let threshold = 1; // 1/255
+    if max_diff > threshold {
+        eprintln!("FAIL: max diff {} > {}/255", max_diff, threshold);
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
     }
 }

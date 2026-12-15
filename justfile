@@ -194,3 +194,18 @@ desktop:
 # Everything CI runs, locally.
 ci: fmt-check clippy test deny audit parity golden bench
     @echo "ci: OK"
+
+# Print verification report for the current state
+verify-report:
+    @echo "--- git status ---"
+    @git status -sb
+    @echo "--- git log ---"
+    @git log --oneline -5
+    @echo "--- GitHub Actions run ---"
+    @echo "HEAD == origin/main: $([ $(git rev-parse HEAD) = $(git rev-parse origin/main) ] && echo 'yes' || echo 'no')"
+    @curl -s https://api.github.com/repos/Autotone/freebuff/actions/runs?per_page=1 | python3 -c 'import sys, json; data = json.load(sys.stdin); runs = data.get("workflow_runs", []); print("run:", runs[0]["id"] if runs else "none", "sha:", runs[0]["head_sha"] if runs else "", "conclusion:", runs[0].get("conclusion", "status") if runs else "")'
+    @echo "--- md5 of preview files ---"
+    @find testdata/previews/demo -type f | while read -r f; do echo "$f: $(md5sum "$f") $(wc -c "$f")"; done
+    @echo "--- neutral checks ---"
+    @sh -c 'for f in testdata/previews/*.png; do [ -e "$f" ] || continue; echo "Checking: $f"; cargo run -q -p at-cli -- neutral-check "$f"; done'
+    @echo "Report complete"

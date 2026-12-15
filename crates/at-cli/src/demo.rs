@@ -62,7 +62,7 @@ fn decode(input: &Path) -> Result<at_types::DecodedImage, String> {
 
 /// Linear Rec.2020 → 8-bit sRGB for display. Out-of-gamut values are clipped;
 /// gamut mapping is part of the F3 output transform, which is not built yet.
-fn to_srgb8(image: &at_types::DecodedImage) -> Vec<u8> {
+pub fn to_srgb8(image: &at_types::DecodedImage) -> Vec<u8> {
     // Render() already applies F3 (gamut map + sRGB OETF).
     // Just clip to [0,1] and scale to 0-255; no double OETF.
     let mut out = Vec::with_capacity(image.pixels.len());
