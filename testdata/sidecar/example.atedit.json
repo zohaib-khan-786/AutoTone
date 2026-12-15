@@ -27,7 +27,8 @@
     "nr_luma": 0.0,
     "nr_chroma": 0.0,
     "look_id": "Natural",
-    "look_strength": 1.0
+    "look_strength": 1.0,
+    "bit_depth": 8
   },
   "param_state": {},
   "look": {

@@ -17,6 +17,7 @@ name = "at-cli"
 version = "0.1.0"
 dependencies = [
  "at-color",
+ "at-io",
  "at-pipeline-ref",
  "at-raw",
  "at-types",
