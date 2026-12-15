@@ -184,9 +184,17 @@ desktop:
 # Aggregate
 
 # Everything CI runs, locally.
-ci: fmt-check clippy test deny audit parity golden bench
+ci: fmt-check clippy test deny audit parity golden bench ground-truth
     @echo "ci: OK"
 
 # Print verification report for the current state
 verify-report:
-    @python3 scripts/verify_report.py
+    @just ground-truth
+
+# Ground truth neutral render check
+# Compares render output against reference images
+# - Display-referred: quantized output == source within 1/255
+# - RAW inputs: plausibility (mean luma; 18% gray -> ~0.46)
+# Runs on all preview files and reports per-file results
+ground-truth:
+    @python3 scripts/ground_truth_check.py
