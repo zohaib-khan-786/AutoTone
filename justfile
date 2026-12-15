@@ -1,15 +1,12 @@
 # Autotone — task entry points.
-#
 # Command names are STABLE (CLAUDE.md §5): renaming one requires updating
 # CLAUDE.md, docs/13-AGENT-WORKFLOW.md and CI in the same change.
-#
 # Requirements: rustup, just >= 1.50 and `sh` on PATH.
-#   Windows: install Git for Windows and add `<Git>\usr\bin` to PATH (sh.exe).
-#   Run `just setup` once after cloning.
+# Windows: install Git for Windows and add `<Git>\usr\bin` to PATH (sh.exe).
+# Run `just setup` once after cloning.
 
 set shell := ["sh", "-cu"]
 set positional-arguments := true
-
 export RUST_BACKTRACE := "1"
 
 # Show the available recipes.
@@ -18,7 +15,6 @@ default:
 
 # ---------------------------------------------------------------------------
 # Setup
-# ---------------------------------------------------------------------------
 
 # Install toolchains, git hooks and developer tools. Test data lives in
 # testdata/ (committed via git-lfs); the overflow corpus is `just setup-corpus`.
@@ -40,7 +36,8 @@ hooks:
 dev-tools:
     @command -v cargo-binstall >/dev/null 2>&1 || cargo install cargo-binstall --locked
     @for t in cargo-nextest cargo-deny cargo-audit cargo-about; do \
-        if command -v $t >/dev/null 2>&1; then echo "ok: $t"; else echo "installing: $t"; cargo binstall -y $t || exit 1; fi; \
+        if command -v $t >/dev/null 2>&1; then echo "ok: $t"; else echo "installing: $t"; cargo binstall -y $t || exit 1; \
+        fi; \
     done
 
 # Fetch the external test corpus (files too large for the 50 MB git budget)
@@ -84,8 +81,8 @@ dump-previews:
     set -eu
     mkdir -p testdata/previews
     for f in testdata/raw/*.NEF testdata/raw/*.nef testdata/raw/*.CR3 \
-             testdata/raw/*.cr3 testdata/raw/*.ARW testdata/raw/*.arw \
-             testdata/raw/*.RAF testdata/raw/*.raf testdata/raw/*.DNG \
+             testdata/raw/*.cr3 testdata/raw/*.ARW testdata/raw/.arw \
+             testdata/raw/*.RAF testdata/raw/.raf testdata/raw/*.DNG \
              testdata/raw/*.dng testdata/corpus/*.dng; do
         [ -e "$f" ] || continue
         case "$f" in *truncated*|*bitflip*) continue;; esac
@@ -95,7 +92,6 @@ dump-previews:
 
 # ---------------------------------------------------------------------------
 # Build / test / lint
-# ---------------------------------------------------------------------------
 
 # cargo build --workspace
 build:
@@ -138,7 +134,6 @@ gen-params:
 
 # ---------------------------------------------------------------------------
 # Legal / supply chain
-# ---------------------------------------------------------------------------
 
 # cargo deny check (licenses, advisories, bans)
 deny:
@@ -154,7 +149,6 @@ notices:
 
 # ---------------------------------------------------------------------------
 # Image quality gates
-# ---------------------------------------------------------------------------
 
 # CPU-vs-GPU and Rust-vs-PyTorch parity suites.
 parity:
@@ -175,7 +169,6 @@ bench:
 
 # ---------------------------------------------------------------------------
 # Apps
-# ---------------------------------------------------------------------------
 
 # autotone CLI: just cli -- auto in.NEF out.jpg
 # The `--` is required so just does not swallow flags such as --version, but it
@@ -189,7 +182,6 @@ desktop:
 
 # ---------------------------------------------------------------------------
 # Aggregate
-# ---------------------------------------------------------------------------
 
 # Everything CI runs, locally.
 ci: fmt-check clippy test deny audit parity golden bench
@@ -197,15 +189,4 @@ ci: fmt-check clippy test deny audit parity golden bench
 
 # Print verification report for the current state
 verify-report:
-    @echo "--- git status ---"
-    @git status -sb
-    @echo "--- git log ---"
-    @git log --oneline -5
-    @echo "--- GitHub Actions run ---"
-    @echo "HEAD == origin/main: $([ $(git rev-parse HEAD) = $(git rev-parse origin/main) ] && echo 'yes' || echo 'no')"
-    @curl -s https://api.github.com/repos/Autotone/freebuff/actions/runs?per_page=1 | python3 -c 'import sys, json; data = json.load(sys.stdin); runs = data.get("workflow_runs", []); print("run:", runs[0]["id"] if runs else "none", "sha:", runs[0]["head_sha"] if runs else "", "conclusion:", runs[0].get("conclusion", "status") if runs else "")'
-    @echo "--- md5 of preview files ---"
-    @find testdata/previews/demo -type f | while read -r f; do echo "$f: $(md5sum "$f") $(wc -c "$f")"; done
-    @echo "--- neutral checks ---"
-    @sh -c 'for f in testdata/previews/*.png; do [ -e "$f" ] || continue; echo "Checking: $f"; cargo run -q -p at-cli -- neutral-check "$f"; done'
-    @echo "Report complete"
+    @python3 scripts/verify_report.py
