@@ -35,6 +35,9 @@ allow = [
     "Unlicense",
     "OpenSSL",
     "CDDL-1.0",
+    # IJG terms (attribution/acknowledgment only): approved for libjpeg-turbo in
+    # ADR 0002; `jpeg-encoder` ships its JPEG tables under the same terms.
+    "IJG",
 ]
 # GPL-*, AGPL-* and LGPL-* are NOT in this list and cargo-deny denies every
 # license that is not explicitly allowed, so the CLAUDE.md §6 rule 1 policy is

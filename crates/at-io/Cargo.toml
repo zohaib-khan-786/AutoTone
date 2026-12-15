@@ -1,6 +1,6 @@
 [package]
 name = "at-io"
-description = "Image file I/O: JPEG/PNG/TIFF/WebP decode and encode, metadata and ICC preservation, sidecar read/write"
+description = "JPEG/PNG/TIFF decode and encode, metadata preservation, sidecar read/write"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,4 +9,14 @@ authors.workspace = true
 publish = false
 
 [dependencies]
-# Declared per docs/02 §1: at-color, at-types (added when code lands, P1-1).
+at-types = { version = "0.1.0", path = "../at-types" }
+at-color = { version = "0.1.0", path = "../at-color" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+zune-jpeg = { workspace = true }
+jpeg-encoder = { workspace = true }
+png = { workspace = true }
+tiff = { workspace = true }
+kamadak-exif = { workspace = true }
+sha2 = { workspace = true }

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "pipeline_version": "0.1.0",
+  "source": {
+    "filename": "baseline_1920.jpg",
+    "size": 226074,
+    "sha256_head_1mb": "8d3b2b926cc620008e087ec0427a04e9671bb0f5b1df1c4ed7e84e97a26016e4"
+  },
+  "mode": "semi",
+  "auto_strength": 1.0,
+  "adjustments": {
+    "exposure_ev": 0.0,
+    "temperature": 0.0,
+    "tint": 0.0,
+    "contrast": 0.0,
+    "highlights": 0.0,
+    "shadows": 0.0,
+    "whites": 0.0,
+    "blacks": 0.0,
+    "vibrance": 0.0,
+    "saturation": 0.0,
+    "clarity": 0.0,
+    "dehaze": 0.0,
+    "sharpen_amount": 0.0,
+    "sharpen_radius": 0.8,
+    "sharpen_detail": 50.0,
+    "nr_luma": 0.0,
+    "nr_chroma": 0.0,
+    "look_id": "Natural",
+    "look_strength": 1.0
+  },
+  "param_state": {},
+  "look": {
+    "id": "Natural",
+    "strength": 1.0
+  },
+  "crop": "None",
+  "rotate": 0.0,
+  "updated_at": "2026-12-15T00:00:00Z"
+}

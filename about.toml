@@ -23,4 +23,7 @@ accepted = [
     "Unicode-DFS-2016",
     "Unlicense",
     "Zlib",
+    # IJG terms: attribution only. Approved for libjpeg-turbo (ADR 0002) and
+    # used by jpeg-encoder's bundled tables.
+    "IJG",
 ]
