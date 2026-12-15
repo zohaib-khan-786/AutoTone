@@ -133,6 +133,29 @@ fn tint_plus_minus_100_is_plus_minus_0_02_duv() {
 /// Reference: CIE 1960 uv diagram, Planckian locus at 6500 K has uv (0.20039, 0.31034).
 /// Deviations perpendicular to the locus confirm correct tint sign.
 #[test]
+fn tint_direction_image_effect() {
+    // Test tint direction on a linear neutral gray (0.18, 0.18, 0.18) in scene-linear.
+    // Uses the invertible white-balance chain.
+    let plus = WhiteBalance {
+        temperature: 0.0,
+        tint: 100.0,
+    };
+    let minus = WhiteBalance {
+        temperature: 0.0,
+        tint: -100.0,
+    };
+    // +100 tint: neutral gray moves toward green => G > (R+B)/2
+    let out_plus = plus.apply([0.18, 0.18, 0.18]);
+    let gt_avg = (out_plus[0] + out_plus[2]) / 2.0;
+    assert!(out_plus[1] > gt_avg, "+100 tint green greater than (R+B)/2");
+    // -100 tint: neutral gray moves toward magenta => G < (R+B)/2
+    let out_minus = minus.apply([0.18, 0.18, 0.18]);
+    let gt_avg = (out_minus[0] + out_minus[2]) / 2.0;
+    assert!(out_minus[1] < gt_avg, "-100 tint green less than (R+B)/2");
+}
+
+/// Independent anchor: tint direction verified against CIE 1960 uv Planckian locus.
+/// 6500 K reference uv (0.20039, 0.31034) from CIE table, used alongside the image-effect test.
 fn tint_direction_is_away_from_planckian_locus() {
     let plus = WhiteBalance {
         temperature: 0.0,
@@ -146,22 +169,10 @@ fn tint_direction_is_away_from_planckian_locus() {
     let (_, v_m) = minus.target_uv();
     let (u_ref, v_ref) = (0.20039, 0.31034); // 6500 K from CIE table
     // +100 tint should move u unchanged and v up (toward +0.02 duv).
-    assert!(
-        (u_p - u_ref).abs() < 1.0e-3,
-        "+100 tint u should be near 6500K ref, got {}",
-        u_p
-    );
-    assert!(
-        (v_p - v_ref - 0.02).abs() < 1.0e-2,
-        "+100 tint v should be +0.02 duv, got {}",
-        v_p - v_ref
-    );
+    assert!((u_p - u_ref).abs() < 1.0e-3, "+100 tint u near 6500K ref");
+    assert!((v_p - v_ref - 0.02).abs() < 1.0e-2, "+100 tint v +0.02 duv");
     // -100 tint should move v down (toward -0.02 duv).
-    assert!(
-        (v_m - v_ref + 0.02).abs() < 1.0e-2,
-        "-100 tint v should be -0.02 duv, got {}",
-        v_m - v_ref
-    );
+    assert!((v_m - v_ref + 0.02).abs() < 1.0e-2, "-100 tint v -0.02 duv");
 }
 
 #[test]

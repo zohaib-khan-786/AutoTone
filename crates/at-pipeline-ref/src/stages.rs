@@ -239,6 +239,7 @@ impl InvertibleStage for Contrast {
 
 /// Filmic luminance curve: Narkowicz ACES fit (docs/03 §5 C4).
 fn filmic_curve(x: f32) -> f32 {
+    let x = x.max(0.0);
     let num = x * (2.51 * x + 0.03);
     let den = x * (2.43 * x + 0.59) + 0.14;
     if den == 0.0 { 0.0 } else { num / den }
@@ -342,10 +343,11 @@ pub fn render(image: &mut DecodedImage, adjustments: &Adjustments) {
         }
         // F3: gamut map + sRGB OETF applied after the invertible chain.
         value = gamut_map_oetf(value);
-        // F4: dither + quantize (blue-noise dither before 8-bit quantization).
-        // For 8-bit output, apply dither; for 16-bit, skip dither.
-        // Clipping is not dithering — we use a 64x64 tiled blue-noise matrix.
-        value = apply_blue_noise_dither(value, pixel_idx);
+        // F3: gamut map + sRGB OETF applied after the invertible chain.
+    // F4: dither + quantize is applied separately after this call (docs/03 §F3/F4).
+    // Dither is applied in the export/demo pipeline when converting to 8-bit;
+    // render() remains invertible without dither.
+        value = gamut_map_oetf(value);
         value.iter_mut().for_each(|v| *v = v.clamp(0.0, 1.0));
         if value.iter().all(|v| v.is_finite()) {
             image.pixels[pixel_idx * 3] = value[0];
