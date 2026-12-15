@@ -265,7 +265,6 @@ pub struct Adjustments {
     // --- outside PARAM_ORDER ---
     pub look_id: crate::look::LookId,
     pub look_strength: f32,
-    pub bit_depth: u8, // 8 or 16; controls whether F4 dither is applied
 }
 
 impl Adjustments {
@@ -444,7 +443,6 @@ impl Default for Adjustments {
             nr_chroma: 0.0,
             look_id: crate::look::LookId::Natural,
             look_strength: 1.0,
-            bit_depth: 8,
         }
     }
 }

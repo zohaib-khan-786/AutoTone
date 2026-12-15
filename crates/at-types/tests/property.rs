@@ -38,7 +38,6 @@ fn arb_adjustments() -> impl Strategy<Value = Adjustments> {
         sharpen_amount: v[12],
         sharpen_radius: v[13],
         sharpen_detail: v[14],
-        bit_depth: 8,
         nr_luma: v[15],
         nr_chroma: v[16],
         look_id: at_types::LookId::Natural,
