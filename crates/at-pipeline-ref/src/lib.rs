@@ -35,4 +35,6 @@ pub enum StageId {
     C2BlacksWhites,
     /// C3 — contrast.
     C3Contrast,
+    /// C4 — base render curve + Look.
+    C4Look,
 }

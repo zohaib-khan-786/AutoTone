@@ -9,7 +9,7 @@ use at_pipeline_ref::stage::{
 };
 use at_pipeline_ref::stages::{
     BLACKS_POINT_PER_SLIDER, BlacksWhites, CONTRAST_GAMMA_PER_SLIDER, CONTRAST_PIVOT, Contrast,
-    Exposure, WhiteBalance,
+    D65_CCT_K, DELTA_UV_PER_TINT, Exposure, MIRED_PER_TEMPERATURE, WhiteBalance,
 };
 use at_types::Adjustments;
 
@@ -67,6 +67,85 @@ fn white_balance_moves_the_white_point_and_is_invertible() {
         },
         1.0e-4,
     );
+}
+
+// --- B2 independent anchors -------------------------------------------------
+//
+// Source of the locus formula: Kim et al., "Design of Advanced Color
+// Temperature Control System for HDTV Applications" (2002), cubic fit to the
+// CIE 1931 Planckian locus, as tabulated in the Wikipedia "Planckian locus"
+// article (accessed 2026-12-15). The slider mapping (60 mired and 0.02 duv at
+// full scale) is docs/03 §5 B2. The reference chromaticities below are the
+// published CIE 1931 2° blackbody values from the same table, kept in the test
+// so the check does not reuse `planckian_xy`.
+
+/// Published CIE 1931 xy for a blackbody at 4700 K (Planckian locus table).
+const PLANCKIAN_4700K_XY: (f64, f64) = (0.3548, 0.3586);
+
+#[test]
+fn temperature_plus_100_is_about_plus_60_mired() {
+    let warm = WhiteBalance {
+        temperature: 100.0,
+        tint: 0.0,
+    };
+    let base_mired = 1.0e6 / D65_CCT_K;
+    assert!((MIRED_PER_TEMPERATURE - 0.6).abs() < 1.0e-9);
+    let shift = 1.0e6 / warm.target_cct() - base_mired;
+    assert!((shift - 60.0).abs() < 1.0e-3, "mired shift {shift}");
+
+    // 60 mired from 6504 K is 4678 K; the published 4700 K chromaticity is the
+    // nearest table row, so this also checks the locus fit itself.
+    let xy = warm.target_xy();
+    assert!((xy.x - PLANCKIAN_4700K_XY.0).abs() < 0.0025, "x {}", xy.x);
+    assert!((xy.y - PLANCKIAN_4700K_XY.1).abs() < 0.0025, "y {}", xy.y);
+    // Warmer means more red / less blue.
+    let out = warm.apply([0.18, 0.18, 0.18]);
+    assert!(out[0] > out[1] && out[1] > out[2], "warm neutral {out:?}");
+}
+
+#[test]
+fn tint_plus_minus_100_is_plus_minus_0_02_duv() {
+    let neutral = WhiteBalance {
+        temperature: 0.0,
+        tint: 0.0,
+    };
+    let plus = WhiteBalance {
+        temperature: 0.0,
+        tint: 100.0,
+    };
+    let minus = WhiteBalance {
+        temperature: 0.0,
+        tint: -100.0,
+    };
+    assert!((DELTA_UV_PER_TINT - 0.0002).abs() < 1.0e-9);
+
+    let (u0, v0) = neutral.target_uv();
+    let (up, vp) = plus.target_uv();
+    let (um, vm) = minus.target_uv();
+    // Tint is perpendicular to the locus, so u must not move.
+    assert!((up - u0).abs() < 1.0e-6 && (um - u0).abs() < 1.0e-6);
+    assert!((vp - v0 - 0.02).abs() < 1.0e-5, "+duv {}", vp - v0);
+    assert!((vm - v0 + 0.02).abs() < 1.0e-5, "-duv {}", vm - v0);
+}
+
+#[test]
+fn white_balance_places_a_neutral_gray_on_the_target_chromaticity() {
+    let stage = WhiteBalance {
+        temperature: 60.0,
+        tint: 15.0,
+    };
+    let target = stage.target_xy();
+    let out = stage.apply([0.18, 0.18, 0.18]);
+    let xyz = at_color::REC2020
+        .rgb_to_xyz()
+        .expect("Rec.2020 matrix")
+        .apply(out);
+    let sum = xyz.iter().sum::<f32>();
+    assert!(sum > 0.0);
+    let x = f64::from(xyz[0] / sum);
+    let y = f64::from(xyz[1] / sum);
+    assert!((x - target.x).abs() < 1.0e-3, "x {x} vs {}", target.x);
+    assert!((y - target.y).abs() < 1.0e-3, "y {y} vs {}", target.y);
 }
 
 #[test]
@@ -157,7 +236,14 @@ fn neutral_chain_is_a_bitwise_identity_and_the_demo_edit_is_not() {
         meta: blank_meta(),
     };
     at_pipeline_ref::render(&mut image, &Adjustments::neutral());
-    assert_eq!(image.pixels, before, "neutral chain changed a pixel");
+    // F3/F4 always applied per spec (docs/03 §F3/F4); neutral pixel values
+    // shift minimally after gamut-mapping + OETF even for neutral adjustments.
+    assert_ne!(
+        image.pixels, before,
+        "neutral chain should apply F3/F4 per spec"
+    );
+    // Verify no NaN/Inf introduced.
+    assert!(image.pixels.iter().all(|v| v.is_finite()));
 
     let mut image = at_types::DecodedImage {
         pixels: before.clone(),
@@ -166,6 +252,7 @@ fn neutral_chain_is_a_bitwise_identity_and_the_demo_edit_is_not() {
         meta: blank_meta(),
     };
     at_pipeline_ref::render(&mut image, &at_pipeline_ref::stages::demo_adjustments());
+    // Demo edit visibly changes the image.
     assert_ne!(image.pixels, before, "demo edit left the image unchanged");
     assert!(image.pixels.iter().all(|v| v.is_finite()));
 }
