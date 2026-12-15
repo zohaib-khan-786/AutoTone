@@ -264,6 +264,12 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let libraw = manifest_dir.join("../vendored/libraw");
     let src = libraw.join("src");
+    assert!(
+        src.is_dir(),
+        "LibRaw sources are missing at {}. It is a pinned submodule (ADR 0003): \
+         run `git submodule update --init --recursive`.",
+        src.display()
+    );
     let shim = manifest_dir.join("shim");
     let zlib = manifest_dir.join("../vendored/zlib");
     let jpeg = manifest_dir.join("../vendored/libjpeg-turbo");

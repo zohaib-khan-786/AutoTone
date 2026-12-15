@@ -40,6 +40,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # LibRaw is a pinned submodule (ADR 0003); the build reads its src/.
+          submodules: recursive
           lfs: false
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -61,6 +63,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # LibRaw is a pinned submodule (ADR 0003); the build reads its src/.
+          submodules: recursive
           lfs: false
           persist-credentials: false
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
@@ -80,6 +84,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # LibRaw is a pinned submodule (ADR 0003); the build reads its src/.
+          submodules: recursive
           lfs: false
           persist-credentials: false
       - name: Cache git-lfs objects (keyed on the manifest)
@@ -112,6 +118,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # LibRaw is a pinned submodule (ADR 0003); the build reads its src/.
+          submodules: recursive
           lfs: false
           persist-credentials: false
       - name: Cache git-lfs objects (keyed on the manifest)
