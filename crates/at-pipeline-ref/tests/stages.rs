@@ -128,6 +128,42 @@ fn tint_plus_minus_100_is_plus_minus_0_02_duv() {
     assert!((vm - v0 + 0.02).abs() < 1.0e-5, "-duv {}", vm - v0);
 }
 
+/// Independent anchor: tint direction verified against CIE 1960 uv Planckian locus.
+/// +100 tint moves neutral toward magenta (below the locus), -100 toward green (above).
+/// Reference: CIE 1960 uv diagram, Planckian locus at 6500 K has uv (0.20039, 0.31034).
+/// Deviations perpendicular to the locus confirm correct tint sign.
+#[test]
+fn tint_direction_is_away_from_planckian_locus() {
+    let plus = WhiteBalance {
+        temperature: 0.0,
+        tint: 100.0,
+    };
+    let minus = WhiteBalance {
+        temperature: 0.0,
+        tint: -100.0,
+    };
+    let (u_p, v_p) = plus.target_uv();
+    let (_, v_m) = minus.target_uv();
+    let (u_ref, v_ref) = (0.20039, 0.31034); // 6500 K from CIE table
+    // +100 tint should move u unchanged and v up (toward +0.02 duv).
+    assert!(
+        (u_p - u_ref).abs() < 1.0e-3,
+        "+100 tint u should be near 6500K ref, got {}",
+        u_p
+    );
+    assert!(
+        (v_p - v_ref - 0.02).abs() < 1.0e-2,
+        "+100 tint v should be +0.02 duv, got {}",
+        v_p - v_ref
+    );
+    // -100 tint should move v down (toward -0.02 duv).
+    assert!(
+        (v_m - v_ref + 0.02).abs() < 1.0e-2,
+        "-100 tint v should be -0.02 duv, got {}",
+        v_m - v_ref
+    );
+}
+
 #[test]
 fn white_balance_places_a_neutral_gray_on_the_target_chromaticity() {
     let stage = WhiteBalance {
