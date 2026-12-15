@@ -11,5 +11,25 @@
 //!   docs/03 §3 — never double tone-map a JPEG;
 //! - each stage ships unit tests, a parity fixture where differentiable and a
 //!   golden image (CLAUDE.md §6 rule 8).
+//!
+//! P1-2 order: [`stage`] defines the contracts and their harness first; the
+//! stage implementations (B2 onwards) land after the harness is green.
 
 #![forbid(unsafe_code)]
+
+pub mod stage;
+
+/// Pipeline stage identifiers, named as in docs/03 §8.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StageId {
+    /// B2 — white balance (temperature and tint).
+    B2WhiteBalance,
+    /// B3 — exposure (EV).
+    B3Exposure,
+    /// C1 — shadows and highlights.
+    C1ShadowsHighlights,
+    /// C2 — blacks and whites.
+    C2BlacksWhites,
+    /// C3 — contrast.
+    C3Contrast,
+}
