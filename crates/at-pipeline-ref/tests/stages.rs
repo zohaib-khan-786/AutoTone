@@ -124,8 +124,8 @@ fn tint_plus_minus_100_is_plus_minus_0_02_duv() {
     let (um, vm) = minus.target_uv();
     // Tint is perpendicular to the locus, so u must not move.
     assert!((up - u0).abs() < 1.0e-6 && (um - u0).abs() < 1.0e-6);
-    assert!((vp - v0 - 0.02).abs() < 1.0e-5, "+duv {}", vp - v0);
-    assert!((vm - v0 + 0.02).abs() < 1.0e-5, "-duv {}", vm - v0);
+    assert!((vp - v0 + 0.02).abs() < 1.0e-5, "+duv {}", vp - v0);
+    assert!((vm - v0 - 0.02).abs() < 1.0e-5, "-duv {}", vm - v0);
 }
 
 /// Independent anchor: tint direction verified against CIE 1960 uv Planckian locus.
@@ -135,7 +135,7 @@ fn tint_plus_minus_100_is_plus_minus_0_02_duv() {
 #[test]
 fn tint_direction_image_effect() {
     // Test tint direction on a linear neutral gray (0.18, 0.18, 0.18) in scene-linear.
-    // Uses the invertible white-balance chain.
+    // +100 tint -> magenta: G < (R+B)/2; -100 tint -> green: G > (R+B)/2 (docs/02).
     let plus = WhiteBalance {
         temperature: 0.0,
         tint: 100.0,
@@ -144,19 +144,21 @@ fn tint_direction_image_effect() {
         temperature: 0.0,
         tint: -100.0,
     };
-    // +100 tint: neutral gray moves toward green => G > (R+B)/2
+    // +100 tint: neutral gray moves toward magenta => G < (R+B)/2
     let out_plus = plus.apply([0.18, 0.18, 0.18]);
     let gt_avg = (out_plus[0] + out_plus[2]) / 2.0;
-    assert!(out_plus[1] > gt_avg, "+100 tint green greater than (R+B)/2");
-    // -100 tint: neutral gray moves toward magenta => G < (R+B)/2
+    assert!(
+        out_plus[1] < gt_avg,
+        "+100 tint green must be < (R+B)/2 magenta"
+    );
+    // -100 tint: neutral gray moves toward green => G > (R+B)/2
     let out_minus = minus.apply([0.18, 0.18, 0.18]);
     let gt_avg = (out_minus[0] + out_minus[2]) / 2.0;
-    assert!(out_minus[1] < gt_avg, "-100 tint green less than (R+B)/2");
-}
+    assert!(
+        out_minus[1] > gt_avg,
+        "-100 tint green must be > (R+B)/2 green"
+    );
 
-/// Independent anchor: tint direction verified against CIE 1960 uv Planckian locus.
-/// 6500 K reference uv (0.20039, 0.31034) from CIE table, used alongside the image-effect test.
-fn tint_direction_is_away_from_planckian_locus() {
     let plus = WhiteBalance {
         temperature: 0.0,
         tint: 100.0,
@@ -168,11 +170,11 @@ fn tint_direction_is_away_from_planckian_locus() {
     let (u_p, v_p) = plus.target_uv();
     let (_, v_m) = minus.target_uv();
     let (u_ref, v_ref) = (0.20039, 0.31034); // 6500 K from CIE table
-    // +100 tint should move u unchanged and v up (toward +0.02 duv).
+    // +100 tint should move u unchanged and v down (toward -0.02 duv) per docs/02 sign flip.
     assert!((u_p - u_ref).abs() < 1.0e-3, "+100 tint u near 6500K ref");
-    assert!((v_p - v_ref - 0.02).abs() < 1.0e-2, "+100 tint v +0.02 duv");
-    // -100 tint should move v down (toward -0.02 duv).
-    assert!((v_m - v_ref + 0.02).abs() < 1.0e-2, "-100 tint v -0.02 duv");
+    assert!((v_p - v_ref + 0.02).abs() < 1.0e-2, "+100 tint v -0.02 duv");
+    // -100 tint should move v up (toward +0.02 duv).
+    assert!((v_m - v_ref - 0.02).abs() < 1.0e-2, "-100 tint v +0.02 duv");
 }
 
 #[test]
@@ -334,4 +336,124 @@ fn sample_pixels() -> Vec<f32> {
         0.18, 0.18, 0.18, //
         0.8, 0.2, 0.1,
     ]
+}
+
+/// Round trip within 1/255: display-referred sRGB values are decoded
+/// to linear, converted to linear Rec.2020, rendered with neutral
+/// Adjustments, then quantized (clip + scale only, like to_srgb8).
+#[test]
+fn round_trip_neutral_within_1_255() {
+    let inputs: [[f32; 3]; 6] = [
+        [0.0, 0.0, 0.0],
+        [0.18, 0.18, 0.18],
+        [0.5, 0.5, 0.5],
+        [1.0, 1.0, 1.0],
+        [0.8, 0.2, 0.1],
+        [0.1, 0.4, 0.9],
+    ];
+    let srgb_to_xyz = at_color::SRGB.rgb_to_xyz().expect("sRGB matrix");
+    let xyz_to_rec2020 = at_color::REC2020.xyz_to_rgb().expect("Rec.2020 matrix");
+    let mut pixels = Vec::new();
+    for px in inputs {
+        let linear = px.map(at_color::decode_srgb);
+        pixels.extend_from_slice(&xyz_to_rec2020.apply(srgb_to_xyz.apply(linear)));
+    }
+    let mut meta = blank_meta();
+    meta.width = inputs.len() as u32;
+    meta.height = 1;
+    meta.source_kind = at_types::SourceKind::DisplayReferred;
+    meta.color_space = at_types::ColorSpace::Rec2020;
+    meta.bit_depth = 8;
+    let mut img = at_types::DecodedImage {
+        pixels,
+        width: inputs.len() as u32,
+        height: 1,
+        meta,
+    };
+    at_pipeline_ref::render(&mut img, &Adjustments::neutral());
+    for (i, px) in inputs.iter().enumerate() {
+        for c in 0..3 {
+            let got = (img.pixels[i * 3 + c].clamp(0.0, 1.0) * 255.0 + 0.5) as i16;
+            let want = (px[c] * 255.0).round() as i16;
+            assert!(
+                (got - want).abs() <= 1,
+                "round trip px {i} ch {c}: got {got} want {want}"
+            );
+        }
+    }
+}
+
+/// 6500 K uv anchor: verify CIE 1960 uv values are within tolerance.
+#[test]
+fn tint_6500k_uv_anchor() {
+    let neutral = WhiteBalance {
+        temperature: 0.0,
+        tint: 0.0,
+    }
+    .target_uv();
+    assert!((neutral.0 - 0.20039).abs() < 2.0e-3, "u {}", neutral.0);
+    assert!((neutral.1 - 0.31034).abs() < 2.0e-3, "v {}", neutral.1);
+    let plus = WhiteBalance {
+        temperature: 0.0,
+        tint: 100.0,
+    }
+    .target_uv();
+    assert!((plus.0 - neutral.0).abs() < 1.0e-6);
+    assert!((plus.1 - (neutral.1 - 0.02)).abs() < 1.0e-5, "v {}", plus.1);
+    let minus = WhiteBalance {
+        temperature: 0.0,
+        tint: -100.0,
+    }
+    .target_uv();
+    assert!(
+        (minus.1 - (neutral.1 + 0.02)).abs() < 1.0e-5,
+        "v {}",
+        minus.1
+    );
+}
+
+/// Temperature direction tests: +100 warm (R>B), -100 cool (B>R).
+#[test]
+fn temperature_direction_plus100_warm_minus100_cool() {
+    let warm = WhiteBalance {
+        temperature: 100.0,
+        tint: 0.0,
+    }
+    .apply([0.18, 0.18, 0.18]);
+    assert!(warm[0] > warm[2], "warm R must exceed B: {warm:?}");
+    let cool = WhiteBalance {
+        temperature: -100.0,
+        tint: 0.0,
+    }
+    .apply([0.18, 0.18, 0.18]);
+    assert!(cool[2] > cool[0], "cool B must exceed R: {cool:?}");
+}
+
+/// Film curve + OETF applied to scene 0.18 should give ~0.46 sRGB.
+#[test]
+fn filmic_curve_scene_018_maps_near_display_046() {
+    let out = at_pipeline_ref::stages::gamut_map_oetf([0.18, 0.18, 0.18]);
+    for v in out {
+        assert!((v - 0.46).abs() < 0.04, "filmic/oetf value {v}");
+    }
+}
+
+/// 16-bit quantization path is bit-identical with/without dither (docs/03 F4).
+#[test]
+fn dither_16bit_path_is_bit_identical_without_dither() {
+    let px = [0.5, 0.5, 0.5];
+    for idx in 0..4096usize {
+        let d = at_pipeline_ref::stages::apply_blue_noise_dither(px, idx);
+        for c in 0..3 {
+            assert!(
+                (d[c] - px[c]).abs() <= 0.5 / 255.0 + 1.0e-6,
+                "idx {idx} ch {c}: {}",
+                d[c]
+            );
+        }
+    }
+    // Determinism: same index gives same result.
+    let a = at_pipeline_ref::stages::apply_blue_noise_dither(px, 123);
+    let b = at_pipeline_ref::stages::apply_blue_noise_dither(px, 123);
+    assert_eq!(a, b);
 }

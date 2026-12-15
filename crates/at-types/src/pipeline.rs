@@ -11,4 +11,4 @@
 /// with regenerating the golden images and noting it in `CHANGELOG.md`
 /// (CLAUDE.md §6 rule 9). A change that does not affect pixels — docs, tests,
 /// refactors with proven identical output — does not bump it.
-pub const PIPELINE_VERSION: &str = "0.3.0";
+pub const PIPELINE_VERSION: &str = "0.4.0";

@@ -79,10 +79,6 @@ impl Renderer for CpuRef {
             .and_then(|xyz| at_color::REC2020.xyz_to_rgb().map(|r| (xyz, r)))
             .ok_or_else(|| "colour matrices are degenerate".to_owned())?;
         let (srgb_to_xyz, xyz_to_rec2020) = to_rec2020;
-        let to_srgb = at_color::REC2020
-            .rgb_to_xyz()
-            .zip(at_color::SRGB.xyz_to_rgb())
-            .ok_or_else(|| "colour matrices are degenerate".to_owned())?;
 
         let mut pixels = Vec::with_capacity(rgb.len());
         for chunk in rgb.as_chunks::<3>().0 {
@@ -108,12 +104,12 @@ impl Renderer for CpuRef {
         };
         at_pipeline_ref::render(&mut image, &at_pipeline_ref::stages::demo_adjustments());
 
+        // render() already applied F3 (gamut map to sRGB + sRGB OETF),
+        // so output pixels are display-referred sRGB in [0, 1].
+        // Quantize by clip + scale only (matches to_srgb8 in demo.rs).
         let mut out = Vec::with_capacity(rgb.len());
         for chunk in image.pixels.as_chunks::<3>().0 {
-            let xyz = to_srgb.0.apply([chunk[0], chunk[1], chunk[2]]);
-            let encoded = to_srgb.1.apply(xyz);
-            for v in encoded {
-                let v = at_color::encode_srgb(v);
+            for v in chunk {
                 out.push((v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
             }
         }

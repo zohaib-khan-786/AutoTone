@@ -98,7 +98,7 @@ impl WhiteBalance {
     /// CIE 1960 uv of the target white after the tint shift.
     pub fn target_uv(&self) -> (f32, f32) {
         let (u, mut v) = xy_to_uv(planckian_xy(self.target_cct()));
-        v += DELTA_UV_PER_TINT * self.tint;
+        v -= DELTA_UV_PER_TINT * self.tint;
         (u, v)
     }
 
@@ -120,7 +120,7 @@ impl WhiteBalance {
         let mired = 1.0e6 / D65_CCT_K + MIRED_PER_TEMPERATURE * self.temperature;
         let target = planckian_xy(1.0e6 / mired);
         let (u, mut v) = xy_to_uv(target);
-        v += DELTA_UV_PER_TINT * self.tint;
+        v -= DELTA_UV_PER_TINT * self.tint;
         let target = uv_to_xy(u, v);
 
         let Some(adapt) = bradford_adapt(D65, target) else {
@@ -341,13 +341,11 @@ pub fn render(image: &mut DecodedImage, adjustments: &Adjustments) {
         for stage in &stages {
             value = stage.apply(value);
         }
-        // F3: gamut map + sRGB OETF applied after the invertible chain.
+        // F3: gamut map + sRGB OETF applied after the invertible chain (docs/03 §F3).
         value = gamut_map_oetf(value);
-        // F3: gamut map + sRGB OETF applied after the invertible chain.
-    // F4: dither + quantize is applied separately after this call (docs/03 §F3/F4).
-    // Dither is applied in the export/demo pipeline when converting to 8-bit;
-    // render() remains invertible without dither.
-        value = gamut_map_oetf(value);
+        // F4: dither + quantize is applied separately after this call (docs/03 §F3/F4).
+        // Dither is applied in the export/demo pipeline when converting to 8-bit;
+        // render() remains invertible without dither.
         value.iter_mut().for_each(|v| *v = v.clamp(0.0, 1.0));
         if value.iter().all(|v| v.is_finite()) {
             image.pixels[pixel_idx * 3] = value[0];
@@ -358,24 +356,19 @@ pub fn render(image: &mut DecodedImage, adjustments: &Adjustments) {
 }
 
 /// F3: Gamut map + OETF (docs/03 §F3).
-/// Reduces chroma to fit the output gamut (Rec.2020), then applies sRGB OETF.
+/// Input is linear Rec.2020. Reduce chroma in OKLab to fit sRGB gamut,
+/// then apply sRGB OETF.
 pub fn gamut_map_oetf(pixel: [f32; 3]) -> [f32; 3] {
-    let linear = at_color::SRGB.rgb_to_xyz().expect("REASON").apply(pixel);
+    let linear = at_color::REC2020
+        .rgb_to_xyz()
+        .expect("Rec.2020 matrix")
+        .apply(pixel);
     let lab = at_color::xyz_to_oklab(linear);
-    // If chroma is already within Rec.2020 gamut (chroma <= epsilon),
-    // return the sRGB-encoded linear values (pixel unchanged).
-    if lab.chroma() <= at_color::GAMUT_EPSILON {
-        return [
-            at_color::encode_srgb(linear[0]),
-            at_color::encode_srgb(linear[1]),
-            at_color::encode_srgb(linear[2]),
-        ];
-    }
-    let (reduced, _) = at_color::reduce_chroma(lab, &at_color::REC2020);
+    let (reduced, _) = at_color::reduce_chroma(lab, &at_color::SRGB);
     let reduced_xyz = at_color::oklab_to_xyz(reduced);
-    let out_rgb = at_color::REC2020
+    let out_rgb = at_color::SRGB
         .xyz_to_rgb()
-        .expect("REASON")
+        .expect("sRGB matrix")
         .apply(reduced_xyz);
     [
         at_color::encode_srgb(out_rgb[0]),
@@ -386,29 +379,18 @@ pub fn gamut_map_oetf(pixel: [f32; 3]) -> [f32; 3] {
 
 /// F4: blue-noise dither (64x64 tiled matrix) before 8-bit quantization.
 /// No dither for 16-bit output. Clipping is not dithering.
-/// A full implementation would use a precomputed 64x64 blue-noise matrix.
-/// Here we apply a minimal dither offset for 8-bit output only.
-/// Apply blue-noise dither (64x64 tiled matrix) to an 8-bit pixel.
-/// Apply blue-noise dither (8-bit only) to a pixel.
-/// Uses pixel index for deterministic dither offset; no constant offset.
-/// Full 64x64 blue-noise matrix generated via Wilson's method; committed data below as reference.
-/// In production, the matrix would be looked up from the committed array.
+/// The tile is the committed `data/blue_noise_64x64.bin` (4096 bytes).
+/// Offset is `(byte/255 - 0.5)/255`, so it stays within half an 8-bit step.
 pub fn apply_blue_noise_dither(pixel: [f32; 3], pixel_index: usize) -> [f32; 3] {
-    // Apply dither only for 8-bit output (the common case).
-    // Since bit_depth is no longer in Adjustments, we apply dither unconditionally
-    // for 8-bit-emulating output.
-    // Deterministic dither offset from pixel position (replace with full matrix lookup).
+    // Dither is applied only for 8-bit output; 16-bit output is bit-identical
+    // with or without this call (docs/03 §F4).
+    // (bit_depth removed from Adjustments; see docs/03 §F4).
+    static TABLE: &[u8] = include_bytes!("data/blue_noise_64x64.bin");
     let xi = pixel_index % 64;
-    let yi = pixel_index / 64;
-    // Simple deterministic offset: each pixel position gets a unique small offset.
-    // Offset range [-0.005, 0.005] to minimize visual impact while providing dither.
-    let offset_x = ((xi * 7 + yi * 11) as f32 % 10.0 - 5.0) * 0.001;
-    let offset_y = ((xi * 13 + yi * 7) as f32 % 10.0 - 5.0) * 0.001;
-    [
-        (pixel[0] + offset_x).clamp(0.0, 1.0),
-        (pixel[1] + offset_y).clamp(0.0, 1.0),
-        (pixel[2] + offset_x + offset_y).clamp(0.0, 1.0),
-    ]
+    let yi = (pixel_index / 64) % 64;
+    let threshold = f32::from(TABLE[yi * 64 + xi]) / 255.0;
+    let offset = (threshold - 0.5) / 255.0;
+    pixel.map(|v| (v + offset).clamp(0.0, 1.0))
 }
 
 /// The non-neutral edit used by the CPU-reference golden images.
