@@ -36,10 +36,16 @@ What the two options buy:
   2026-11-04, the current stable release; it fixes CVE-2026-85091 and a dozen
   other memory-safety bugs that affect untrusted deflate input. 1.3.2 is
   affected, so 1.4 is the right pin for the `USE_ZLIB` (FP DNG) path.
+  Sources: [zlib 1.4 release notes](https://github.com/madler/zlib/releases/tag/v1.4),
+  [ChangeLog](https://zlib.net/ChangeLog.txt), [zlib.net](https://zlib.net/).
 - **libjpeg-turbo 3.2.1** (`crates/vendored/libjpeg-turbo`, BSD-3 + IJG),
   C-only build. 3.2.1 (2026-10-27) is the current stable release and fixes
-  CVE-2026-75466 plus decoder overruns in merged upsampling with crop widths
-  of 1–2 samples — exactly the kind of input a lossy-JPEG DNG can contain.
+  [CVE-2026-75466](https://nvd.nist.gov/vuln/detail/CVE-2026-75466) (PNG loader
+  division by zero) plus a buffer overrun in merged (non-fancy) upsampling when
+  a cropping region leaves a component plane 1–2 samples wide — exactly the kind
+  of input a lossy-JPEG DNG can contain. See the
+  [3.2.1 release notes](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.1)
+  and [ChangeLog](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/3.2.1/ChangeLog.md).
   2.1.5.1 (2023-02-08) is the last 2.x release and no longer receives fixes;
   it was the first pin and was replaced for that reason. 3.x does need
   `src/wrapper/*`, but the upstream release tarball ships those files, so no
