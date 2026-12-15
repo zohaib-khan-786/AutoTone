@@ -13,6 +13,9 @@ name = "autotone"
 path = "src/main.rs"
 
 [dependencies]
+at-types = { version = "0.1.0", path = "../at-types" }
+at-color = { version = "0.1.0", path = "../at-color" }
+at-pipeline-ref = { version = "0.1.0", path = "../at-pipeline-ref" }
 # at-engine (docs/02 §1) is added when the product commands land (P1-6).
 at-raw = { version = "0.1.0", path = "../at-raw" }
 png = { workspace = true }

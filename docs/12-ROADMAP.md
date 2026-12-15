@@ -28,7 +28,7 @@ Work **top to bottom**. Do not start a phase until the previous phase's exit cri
 | ID | Task | Effort | Acceptance |
 |---|---|---|---|
 | P1-1 ✅ | `at-io`: decode/encode JPEG/PNG/TIFF, ICC + EXIF preservation, sidecar read/write + schema tests (ICC *application* deferred to P1-7) | M | Round-trip tests; metadata preserved; sidecar fixtures |
-| P1-2 🚧 | `at-pipeline-ref`: all stages B1–F5 per docs/03 (CPU, rayon, f32), tile-aware. Started: stage contracts + identity/monotonic/invertibility harness (docs/03 §8) | XL | Stage identity/monotonic property tests; goldens on synthetic + 10 real images |
+| P1-2 🚧 | `at-pipeline-ref`: all stages B1–F5 per docs/03 (CPU, rayon, f32), tile-aware. Landed: contracts harness and B2/B3/C2/C3 with CPU-reference goldens (`PIPELINE_VERSION` 0.2.0) | XL | Stage identity/monotonic property tests; goldens on synthetic + 10 real images |
 | P1-3 | `at-analysis`: stats, histograms, noise σ, blur score, key, color cast (docs/04 §1) | L | Synthetic validation (docs/04 §10) |
 | P1-4 | Classical auto: exposure, WB, tone, sharpen, NR, color (docs/04 §2–8) → `Suggestion` | L | Corpus run: median |EV error| ≤ 0.35 vs expert-eye reference set; no catastrophic fails on 100 images |
 | P1-5 | `at-engine`: `Engine`, `Session`, edit state machine, undo/redo, caches | L | UX invariants (docs/06 §12) as tests |

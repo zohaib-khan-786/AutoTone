@@ -37,6 +37,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Added (P1-2 first stages, 2026-12-15)
+
+- **B2, B3, C2 and C3 on the CPU reference path** (`at-pipeline-ref::stages`):
+  fine white balance (Bradford adaptation, Kim et al. Planckian locus, ±60
+  mired / ±0.02 Δuv at the slider ends), exposure (`RGB *= 2^ev`), whites/blacks
+  and contrast (`Y' = 0.18·(Y/0.18)^γ`), all ratio-applied and all invertible.
+  Every spec constant is quoted in the code with its docs/03 §5 line.
+- **Stage tests:** 9 acceptance tests call `check_identity`, `check_monotonic`
+  and `check_invertible` from the docs/03 §8 harness, plus numeric anchors
+  (+1 EV doubles, C3 gamma 1.5, C2 points from the spec coefficients), and prove
+  a neutral chain is a bitwise identity while the demo edit changes pixels.
+- **CPU-reference goldens:** the golden harness now selects a renderer per case
+  (`identity` for P0-8, `cpu_ref` for the new stages). Four `testdata/golden/cpu_ref/`
+  images pin `demo_adjustments()` (EV +0.5, temperature +20, tint −10,
+  blacks +15, whites +10, contrast +25). `just golden` reports 8 cases.
+- **`PIPELINE_VERSION` 0.1.0 → 0.2.0** because the reference pipeline now
+  produces pixel output for the first time; `param_order.json` regenerated.
+- **Fuzz targets:** `fuzz_jpeg_decode` (JPEG/PNG/TIFF via `at-io`), `fuzz_sidecar`
+  and `fuzz_icc`. `just fuzz-seeds` now also derives seeds into
+  `testdata/fuzz/io/` (image containers, ICC profiles, sidecar JSON, each with an
+  intact copy), and `just fuzz-smoke` runs the new `at-io` smoke test too:
+  26 seeds, 5 images decoded, 3 profiles parsed, 1 sidecar parsed, 17 rejected.
+- **ICC visual check:** `cargo run -p at-io --example icc_check` writes the P3
+  and Adobe RGB gradient fixtures, their round trips (max diff 0.00000) and
+  their sRGB renderings to git-ignored `testdata/previews/icc/`.
+- **ADR 0000/0002** now link the zlib 1.4 and libjpeg-turbo 3.2.1 release notes,
+  the ChangeLogs, and the CVE pages.
+
+
 - **P1-2 start (2026-12-15):** `at-pipeline-ref::stage` defines the docs/03 §8
   contracts (identity, monotonic luma, invertibility per stage), the `Stage` and
   `InvertibleStage` traits and three harness checks

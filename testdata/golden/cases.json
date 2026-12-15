@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "P0-8 golden harness cases. The renderer is identity until the CPU reference pipeline lands (P1-2); these cases pin the harness, the PNG I/O and the synthetic chart bytes. Regenerate with `just golden-update` and commit the PNGs.",
+  "note": "P0-8 harness cases (identity renderer) plus P1-2 CPU-reference cases: B2/B3/C2/C3 with at_pipeline_ref::stages::demo_adjustments. Regenerate with `just golden-update` and commit the PNGs.",
   "cases": [
     {
       "name": "gray_ramp",
@@ -25,6 +25,34 @@
       "input": "testdata/charts/noise_patch_512.png",
       "expected": "testdata/golden/noise_patch.png",
       "max_abs_diff": 0
+    },
+    {
+      "name": "cpu_ref_gray_ramp",
+      "input": "testdata/charts/gray_ramp_1024x256.png",
+      "expected": "testdata/golden/cpu_ref/gray_ramp.png",
+      "max_abs_diff": 0,
+      "renderer": "cpu_ref"
+    },
+    {
+      "name": "cpu_ref_color_patches",
+      "input": "testdata/charts/color_patches_768x512.png",
+      "expected": "testdata/golden/cpu_ref/color_patches.png",
+      "max_abs_diff": 0,
+      "renderer": "cpu_ref"
+    },
+    {
+      "name": "cpu_ref_siemens_star",
+      "input": "testdata/charts/siemens_star_1024.png",
+      "expected": "testdata/golden/cpu_ref/siemens_star.png",
+      "max_abs_diff": 0,
+      "renderer": "cpu_ref"
+    },
+    {
+      "name": "cpu_ref_noise_patch",
+      "input": "testdata/charts/noise_patch_512.png",
+      "expected": "testdata/golden/cpu_ref/noise_patch.png",
+      "max_abs_diff": 0,
+      "renderer": "cpu_ref"
     }
   ]
 }

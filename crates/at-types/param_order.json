@@ -1,5 +1,5 @@
 {
-  "pipeline_version": "0.1.0",
+  "pipeline_version": "0.2.0",
   "param_order": ["exposure_ev", "temperature", "tint", "contrast", "highlights", "shadows", "whites", "blacks", "vibrance", "saturation", "clarity", "dehaze", "sharpen_amount", "sharpen_radius", "sharpen_detail", "nr_luma", "nr_chroma"],
   "params": [
     {"index": 0, "name": "exposure_ev", "min": -5.0, "max": 5.0, "neutral": 0.0, "unit": "EV", "description": "Exposure compensation in stops"},

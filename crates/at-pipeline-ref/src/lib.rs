@@ -18,6 +18,9 @@
 #![forbid(unsafe_code)]
 
 pub mod stage;
+pub mod stages;
+
+pub use stages::{BlacksWhites, Contrast, Exposure, WhiteBalance, chain, render};
 
 /// Pipeline stage identifiers, named as in docs/03 §8.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -16,7 +16,10 @@ version = "0.1.0"
 name = "at-cli"
 version = "0.1.0"
 dependencies = [
+ "at-color",
+ "at-pipeline-ref",
  "at-raw",
+ "at-types",
  "png",
  "serde",
  "serde_json",
@@ -67,6 +70,8 @@ version = "0.1.0"
 name = "at-pipeline-ref"
 version = "0.1.0"
 dependencies = [
+ "at-color",
+ "at-types",
  "proptest",
 ]
 
