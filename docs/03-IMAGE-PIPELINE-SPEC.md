@@ -9,7 +9,7 @@ Every constant below is an **initial value**, to be tuned on the dev corpus thro
 - **Luminance coefficients (Rec.2020):** `Y = 0.2627 R + 0.6780 G + 0.0593 B`.
 - **OKLab (Ottosson):** XYZ(D65) → LMS via M1, cube root, → Lab via M2. Implement from the published definition; tests: white → L=1, a=b=0; round-trip error < 1e-5; sRGB red/green/blue match reference values.
 - **OKLCH:** `C = sqrt(a²+b²)`, `h = atan2(b, a)`.
-- **Output transforms:** sRGB OETF (piecewise), Display P3 (primaries-derived, same OETF). Embedded ICC via lcms2.
+- **Output transforms:** sRGB OETF (piecewise), Display P3 (primaries-derived, same OETF). Embedded ICC via the matrix/TRC reader in `at-io` (ADR 0004).
 - **Gamut mapping:** after all adjustments, map out-of-gamut colors to the output gamut by **reducing OKLCH chroma at constant L and h** (binary search, ≤ 12 iterations; GPU: fixed 8 iterations + clamp). No per-channel hard clipping except as the last resort.
 
 ## 2. Scale independence
@@ -30,7 +30,7 @@ half_size=1 for preview/analysis, 0 for export
 `NativeBackend` (Phase 7) must reproduce this to within ΔE00 mean < 0.5, p99 < 2.0 on the corpus before it may ship.
 
 ### 3.2 Display-referred path (`source_kind = DisplayReferred`: JPEG/PNG/HEIC/phone output)
-1. Decode, apply embedded ICC (or assume sRGB) → linear Rec.2020 via inverse EOTF.
+1. Decode, apply embedded ICC (or assume sRGB) → linear Rec.2020 via inverse EOTF. Profiles without a 3×3 matrix and per-channel curves are a typed error (ADR 0004).
 2. Mark `source_kind = DisplayReferred`.
 3. Behavior differences: **base render curve = identity** (already tone-mapped); exposure range limited to [-3, +3]; highlight recovery limited (clipped data is unrecoverable — never invent detail); denoise/sharpen defaults lower (already processed); ML uses `paramnet_jpeg`.
 4. Skipping the base curve is what prevents double tone-mapping.

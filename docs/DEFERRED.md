@@ -19,9 +19,11 @@ Until then, roadmap task IDs stand in for issue numbers.
 | P4-2 | `ktlint` for `apps/android` | `just lint` | Android app scaffold |
 | P3-1 | `just ml-test` (pytest) | `just test` | `ml/` project scaffold |
 | P3-1 | Pin `ml/` to Python **3.12 or 3.13** via `uv` (`requires-python`), verify PyTorch wheels exist — the machine currently has Python 3.15.2, which PyTorch wheels may not cover | decision 2026-12-14 | P3-1 scaffold |
-| P0-7b | Corpus gap: `USE_ZLIB` (floating-point DNG) and `USE_JPEG` (lossy-JPEG DNG) are on per ADR 0002 option A, but **no committed sample exercises either path**. The build proves the linked codecs work (`at_libraw_codec_selftest`), not that LibRaw's DNG branches do. A CC0 lossy-JPEG and FP DNG could not be found; fabricating one proves nothing | `crates/at-raw/tests/decode.rs` | a real, license-clean sample of each variant added to `testdata/` with manifest pins |
+| P1-7 | ICC gaps: TIFF ICC tags are not read (TIFF is treated as sRGB), and 16-bit export plus dithering are not implemented | `crates/at-io/src/decode.rs` | TIFF tag walk + 16-bit output path (docs/03 §F4/F5) |
+| P1-7 | LUT-based ICC profiles (`A2B0`/`mAB`) and CMYK input are rejected with a typed error; only matrix/TRC profiles are applied (ADR 0004) | `crates/at-io/src/icc.rs` | add `lcms2` behind an ADR (FFI, safety boundary, parity test) if a LUT-only profile enters the corpus |
+| P1-2 | Stage contracts and their test harness exist (`at-pipeline-ref::stage`); the stage implementations are not written yet | `crates/at-pipeline-ref` | implement B2→C3 and wire `check_identity`/`check_monotonic`/`check_invertible` per stage |
 | P0-9 | Coverage-guided fuzzing (`cargo fuzz run`) is not available on Windows and needs nightly; the stable smoke runner (`just fuzz-smoke`, 25 seeds) is what runs locally | `fuzz/README.md` | Linux/macOS CI job (P0-4) running 60 s per target, then 30+ min nightly per docs/09 §7 |
-| P0-9 | `fuzz_jpeg_decode` target: `at-io` now decodes JPEG, but the fuzz target is not wired yet | `fuzz/README.md` | add the target to `fuzz/fuzz_targets` with a JPEG seed corpus (P1-1 landed) |
+| P0-9 | `fuzz_jpeg_decode` target: `at-io` now decodes JPEG, PNG, TIFF and ICC profiles, but the fuzz targets are not wired yet | `fuzz/README.md` | add the targets to `fuzz/fuzz_targets` with seed files (P1-1 landed) |
 | P0-8 | Parity harness skeleton: needs two backends to compare, so it cannot exist before `at-gpu` (P2-1) / PyTorch ops (P3-2). Deviation logged in CHANGELOG: P0-8 shipped the golden harness + synthetic charts *without* `at-pipeline-ref` | `just parity` | `at-pipeline-ref` stages (P1-2) and `at-gpu` (P2-1) |
 
 ## LFS in CI — policy implemented by `.github/workflows/ci.yml` (P0-4)

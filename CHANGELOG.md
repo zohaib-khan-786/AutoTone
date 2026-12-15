@@ -28,6 +28,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **P1-2 start (2026-12-15):** `at-pipeline-ref::stage` defines the docs/03 §8
+  contracts (identity, monotonic luma, invertibility per stage), the `Stage` and
+  `InvertibleStage` traits and three harness checks
+  (`check_identity`, `check_monotonic`, `check_invertible`) plus a
+  deterministic sample grid. 8 tests pin the harness itself with stand-in
+  stages, including tests that prove the checks *fail* on a shifted or folded
+  stage. No stage pixel code yet.
+- **ICC applied on decode and encode (2026-12-15, ADR 0004):**
+  - `at-io::IccProfile` reads matrix/TRC profiles (`rXYZ`/`gXYZ`/`bXYZ` plus
+    `curv`/`para`), classifies sRGB/Display P3/Adobe RGB and converts through
+    XYZ D50 and Bradford adaptation to linear Rec.2020; encode is the exact
+    inverse, so an export keeps its profile and colour.
+  - sRGB is assumed only when no profile is present; a LUT-based, CMYK or
+    truncated profile is a typed error instead of a wrong sRGB guess.
+  - `at-color` gains `D50`, `ADOBE_RGB` and `bradford_adapt`.
+  - `tools/make_icc.py` generates committed P3, Adobe RGB and sRGB fixtures
+    (`.icc` + tagged PNG patches) from published primaries; 13 `at-io` tests
+    now check chromaticities of the decoded primaries and profile round trips.
+  - JPEG ICC is read from APP2 chunks and written with `add_icc_profile`; PNG
+    `iCCP` is inflated/deflated with `miniz_oxide`. `lcms2` is not used.
+
+- **Both codec paths now have samples (2026-12-15):** CC0 external-corpus
+  entries `float_bayer_rggb16.dng` (16-bit float, Compression 8 → `USE_ZLIB`)
+  and `lossy_jpeg_canon5d3.dng` (Compression 34892 → `USE_JPEG`), fetched by
+  `just setup-corpus` with SHA-256 pins in `testdata/MANIFEST` and decoded by
+  the manifest test when present. They stay out of git (28 MB) so the 50 MB
+  committed budget holds.
+
+- **libjpeg-turbo 2.1.5.1 → 3.2.1 (2026-12-15):** version check against the
+  upstream releases showed 2.1.5.1 (2023) no longer receives fixes and 3.2.1
+  fixes CVE-2026-75466 and decoder overruns. The release tarball ships
+  `src/wrapper/*`, so the C-only, no-CMake build still works; all 12/16-bit
+  wrapper variants are compiled because 3.2.1's 8-bit library references them.
+  Measured release-binary cost of both codecs: **+386,560 bytes** (was +224,768
+  with 2.1.5.1). zlib 1.4 was re-checked and is the current release
+  (2026-11-04, fixes CVE-2026-85091).
+
 - **P1-1 — `at-io` (2026-12-15):**
   - `decode_file` reads JPEG (`zune-jpeg`), PNG (`png`, 8/16-bit) and TIFF
     (`tiff`, RGB/gray 8/16-bit) into **linear Rec.2020 f32**, normalised to
@@ -53,8 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **P0-7b — LibRaw codecs (2026-12-15, ADR 0002 option A):**
   - Vendored **zlib 1.4** (`crates/vendored/zlib`) and **libjpeg-turbo
-    2.1.5.1** C-only (`crates/vendored/libjpeg-turbo`); 3.x was rejected
-    because it needs CMake-generated `src/wrapper/*` sources.
+    2.1.5.1** C-only (`crates/vendored/libjpeg-turbo`), later updated to 3.2.1
+    (see above).
   - `libraw-sys/build.rs` compiles both, writes `jconfig.h`/`jconfigint.h`
     (no CMake), and defines `USE_JPEG` / `USE_ZLIB`; links `raw`, `jpeg`, `z`.
     Measured release-binary cost: **+224,768 bytes (+219 KiB)**.

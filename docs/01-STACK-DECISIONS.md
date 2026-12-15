@@ -93,7 +93,7 @@ If you change any decision, write an ADR (`docs/adr/`) and update this file in t
 
 | Option | Pros | Cons |
 |---|---|---|
-| **Own OKLab/OKLCH + primaries-derived matrices; lcms2 for ICC** ✅ | OKLab is simple and perceptually good for sat/vibrance and gamut mapping; lcms2 (MIT) is the standard for ICC | Own code must be tested against references |
+| **Own OKLab/OKLCH + primaries-derived matrices; own ICC matrix/TRC reader (ADR 0004)** ✅ | OKLab is simple and perceptually good for sat/vibrance and gamut mapping; display profiles are matrix/TRC, so a small reader covers them without a CMM | Own code must be tested against references; LUT/CMYK profiles are rejected |
 | OpenColorIO | Industry standard | Heavy, C++ dependency, overkill for us |
 | skcms | Small, BSD | Less feature-complete for writing profiles |
 
@@ -202,7 +202,7 @@ If you change any decision, write an ADR (`docs/adr/`) and update this file in t
 | PNG/TIFF | `png`, `tiff` | 16-bit support |
 | EXIF read | `kamadak-exif` | |
 | Metadata/ICC copy | `img-parts` | Segment-level copy without GPL libs |
-| ICC | `lcms2` | MIT |
+| ICC | own matrix/TRC reader (`at-io`, ADR 0004) | project code; `lcms2` (MIT) only if a LUT-only profile must be supported |
 | **Avoid** | exiv2 (GPL), ExifTool in shipped builds (dev/test only), libheif+x265 (GPL/patents) | |
 
 ## D16. Test & dev tooling
