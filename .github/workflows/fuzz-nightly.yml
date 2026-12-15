@@ -1,0 +1,88 @@
+# Nightly coverage-guided fuzzing (P0-9, docs/09 §7).
+#
+# Linux + nightly only: libFuzzer and the sanitizer runtimes are not available
+# on Windows (fuzz/README.md). Four targets run in parallel, 10 minutes each,
+# three times per week, so a crash in one target does not stop the others.
+# Crash inputs are uploaded as artifacts even when the job fails.
+#
+# Rules (docs/11 §2): third-party actions pinned by commit SHA, top-level
+# `permissions: contents: read`, no secrets.
+
+name: Fuzz (nightly)
+
+on:
+  schedule:
+    # Monday 02:17, Wednesday 02:17, Friday 02:17 UTC — three runs per week.
+    - cron: "17 2 * * 1"
+    - cron: "17 2 * * 3"
+    - cron: "17 2 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  # 10 minutes per target (docs/09 §7). matrix.fuzz_seconds overrides nothing;
+  # keep one number so the job timeout and the run agree.
+  FUZZ_SECONDS: 600
+
+jobs:
+  fuzz:
+    name: fuzz (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: fuzz_libraw_decode
+            seeds: testdata/fuzz
+          - target: fuzz_jpeg_decode
+            seeds: testdata/fuzz/io
+          - target: fuzz_sidecar
+            seeds: testdata/fuzz/io
+          - target: fuzz_icc
+            seeds: testdata/fuzz/io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # LibRaw is a pinned submodule (ADR 0003); the build reads its src/.
+          submodules: recursive
+          # The seed generator reads testdata/raw/, so this job needs LFS.
+          lfs: true
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # A dedicated cache: the nightly sanitizer build has its own artifacts.
+          prefix-key: fuzz-nightly
+          workspaces: fuzz
+      - name: nightly toolchain
+        run: |
+          rustup toolchain install nightly --profile minimal
+          rustup run nightly rustc --version
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-fuzz
+      - name: Generate the fuzz seeds (gitignored, derived from testdata)
+        run: python3 tools/make_fuzz_seeds.py
+      - name: cargo fuzz run ${{ matrix.target }} (${{ env.FUZZ_SECONDS }} s)
+        run: |
+          cargo +nightly fuzz run --fuzz-dir fuzz "${{ matrix.target }}" "${{ matrix.seeds }}" \
+            -- -max_total_time="${FUZZ_SECONDS}" -print_final_stats=1
+      - name: Upload crash artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuzz-artifacts-${{ matrix.target }}
+          path: fuzz/artifacts/${{ matrix.target }}
+          # A clean 10-minute run writes nothing; that is a pass, not an error.
+          if-no-files-found: ignore
+          retention-days: 30

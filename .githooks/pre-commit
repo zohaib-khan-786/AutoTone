@@ -4,3 +4,27 @@
 set -e
 just fmt-check
 just clippy
+
+# Reject a staged file larger than 5 MiB that is not stored in git-lfs.
+# Test samples belong in testdata/raw/ (filter=lfs in .gitattributes); everything
+# else must stay under the 5 MiB budget. Override with `git commit --no-verify`
+# only when the file really belongs in the repository.
+limit=$((5 * 1024 * 1024))
+if ! git diff --cached --name-only --diff-filter=ACMR -z | {
+    failed=0
+    while IFS= read -r -d '' file; do
+        [ -f "$file" ] || continue
+        size=$(wc -c < "$file" | tr -d ' ')
+        [ "$size" -gt "$limit" ] || continue
+        # An lfs filter attribute means the blob in history is a pointer.
+        if git check-attr filter -- "$file" | grep -q 'filter: lfs'; then
+            continue
+        fi
+        echo "pre-commit: $file is $size bytes (> 5 MiB) and is not tracked by git-lfs" >&2
+        failed=1
+    done
+    exit "$failed"
+}; then
+    echo "pre-commit: store the file in git-lfs (add a pattern to .gitattributes) or keep it under 5 MiB" >&2
+    exit 1
+fi
