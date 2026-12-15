@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     quote the file path and the exact lines verbatim for every side, and never
     present a remembered table as if it were read.
 
+### Fixed
+
+- **CI was red on every job (2026-12-15):** `actions/checkout` never initialised
+  the pinned LibRaw submodule, so `libraw-sys` build scripts found no
+  `src/demosaic`. All four jobs now check out submodules, and the build script
+  fails with "run `git submodule update --init --recursive`" when the sources
+  are absent. First green run: CI #3, all of `lint`, `deny`, `test (ubuntu)` and
+  `test (windows)` passed.
+
 ### Added
 
 - **P1-2 start (2026-12-15):** `at-pipeline-ref::stage` defines the docs/03 §8
