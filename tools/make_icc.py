@@ -161,8 +161,9 @@ def png_with_icc(path, rgb_rows, icc):
 
     height = len(rgb_rows)
     width = len(rgb_rows[0])
-    flat = [v for row in rgb_rows for pixel in row for v in pixel]
-    raw = b"\0" + bytes(flat)
+    raw = b"".join(
+        b"\0" + bytes(v for pixel in row for v in pixel) for row in rgb_rows
+    )
     iccp = b"Autotone\0" + b"\0" + zlib.compress(icc, 9)
     out = b"\x89PNG\r\n\x1a\n"
     out += chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
@@ -171,6 +172,24 @@ def png_with_icc(path, rgb_rows, icc):
     out += chunk(b"IEND", b"")
     with open(path, "wb") as f:
         f.write(out)
+
+
+def gradient(width=256, height=160):
+    """Hue sweep across x, exposed ramp on y, in encoded profile values."""
+    rows = []
+    for y in range(height):
+        gain = 0.15 + 0.85 * (y / (height - 1))
+        row = []
+        for x in range(width):
+            t = 3.0 * x / (width - 1)
+            seg = int(min(t, 2.999))
+            f = t - seg
+            r = int(255 * (1.0 - f if seg == 0 else (f if seg == 1 else 0.0)) * gain)
+            g = int(255 * (f if seg == 0 else (1.0 - f if seg == 1 else 0.0)) * gain)
+            b = int(255 * (f if seg == 2 else 0.0) * gain)
+            row.append([r, g, b])
+        rows.append(row)
+    return rows
 
 
 def main():
@@ -192,6 +211,7 @@ def main():
         with open(os.path.join(OUT, slug + ".icc"), "wb") as f:
             f.write(bytes_)
         png_with_icc(os.path.join(OUT, slug + "_patches.png"), [patches], bytes_)
+        png_with_icc(os.path.join(OUT, slug + "_gradient.png"), gradient(), bytes_)
         print(slug, len(bytes_), "bytes")
 
 
