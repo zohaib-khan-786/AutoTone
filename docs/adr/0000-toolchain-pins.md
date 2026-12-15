@@ -48,8 +48,8 @@ CLAUDE.md §5b. `rust-version` (MSRV) = `1.100`.
 | `git` | `2.56.0.windows.4` | everything; provides `sh.exe` via `Git\usr\bin` |
 | MSVC Build Tools | `19.52.37029` (VS 18 BuildTools, `cl.exe` x64) | P0-7 LibRaw compiles through `cc`; verified 2026-12-14 |
 | LibRaw submodule | tag `0.22.3`, commit `cf02d66eb5c19d4e46df7aee0582e47a4918509a` | P0-7 decoding (docs/adr/0003) |
-| zlib (vendored C) | `1.4`, `crates/vendored/zlib` (zlib license) | P0-7b `USE_ZLIB` (ADR 0002 A) |
-| libjpeg-turbo (vendored C) | `2.1.5.1`, C-only, `crates/vendored/libjpeg-turbo` (BSD-3 + IJG) | P0-7b `USE_JPEG` (ADR 0002 A); 3.x rejected because it needs CMake-generated sources |
+| zlib (vendored C) | `1.4`, `crates/vendored/zlib` (zlib license) | P0-7b `USE_ZLIB` (ADR 0002 A). Verified 2026-12-15 against zlib.net and the madler/zlib releases: **1.4 (2026-11-04) is current**, and it fixes CVE-2026-85091 plus other inflate/gzwrite memory-safety bugs that affect 1.3.1/1.3.2. |
+| libjpeg-turbo (vendored C) | `3.2.1`, C-only, `crates/vendored/libjpeg-turbo` (BSD-3 + IJG) | P0-7b `USE_JPEG` (ADR 0002 A). Verified 2026-12-15 against the libjpeg-turbo releases: **3.2.1 (2026-10-27) is current** and fixes CVE-2026-75466 plus decoder overruns in merged upsampling; 2.1.5.1 (2023-02-08) is the last 2.x release and gets no fixes. The release tarball ships `src/wrapper/*`, so the C-only build needs no CMake. |
 | `node` | `v26.13.1` | P2-4 desktop (Tauri + Vite) |
 | `npm` | `11.20.0` | P2-4 desktop |
 | `python` | `3.15.2` present, **not used for ML** | P3-1 ml | Decision 2026-12-14: pin `ml/` to **3.12 or 3.13** via `uv` with `requires-python`, and verify PyTorch wheels exist at P3-1 (wheels lag new Python releases) |
@@ -76,6 +76,7 @@ table in `docs/01` §"Dependency approval table".
 | `tiff` | `0.11.3` | P1-1 `at-io` TIFF decode/encode | MIT |
 | `kamadak-exif` | `0.6.2` | P1-1 `at-io` EXIF read | BSD-2-Clause |
 | `sha2` | `0.11.3` | P1-1 sidecar source hash | MIT OR Apache-2.0 |
+| `miniz_oxide` | `0.8.9` | P1-1 PNG `iCCP` inflate/deflate | MIT OR Apache-2.0 OR Zlib |
 
 **Policy:** when a crate from the approval table in `docs/01` is first added,
 its version is checked against crates.io at that moment, written as an exact

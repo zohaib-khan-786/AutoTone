@@ -1,7 +1,8 @@
 # 0002 — JPEG and zlib support for LibRaw
 
-Status: **accepted — option A** (approved by the human 2026-12-15, implemented in P0-7b)
-Date: 2026-12-14 (proposed), 2026-12-15 (accepted)
+Status: **accepted — option A** (approved by the human 2026-12-15, implemented in
+P0-7b; libjpeg-turbo updated to 3.2.1 the same day after the version check)
+Date: 2026-12-14 (proposed), 2026-12-15 (accepted, revised)
 
 ## Context
 
@@ -31,29 +32,47 @@ What the two options buy:
 
 **Option A.** Vendored, static, C only, no CMake and no assembler:
 
-- **zlib 1.4** (`crates/vendored/zlib`, zlib license) — 15 C files.
-- **libjpeg-turbo 2.1.5.1** (`crates/vendored/libjpeg-turbo`, BSD-3 + IJG),
-  C-only build. The 2.x line is the last C-only release with the `src/*.c`
-  layout: 3.x needs CMake-generated `src/wrapper/*` sources, which option A
-  rules out. `jconfig.h`, `jconfigint.h` are written by `build.rs`; the static
-  `jversion.h` comes from upstream.
+- **zlib 1.4** (`crates/vendored/zlib`, zlib license) — 15 C files. Released
+  2026-11-04, the current stable release; it fixes CVE-2026-85091 and a dozen
+  other memory-safety bugs that affect untrusted deflate input. 1.3.2 is
+  affected, so 1.4 is the right pin for the `USE_ZLIB` (FP DNG) path.
+- **libjpeg-turbo 3.2.1** (`crates/vendored/libjpeg-turbo`, BSD-3 + IJG),
+  C-only build. 3.2.1 (2026-10-27) is the current stable release and fixes
+  CVE-2026-75466 plus decoder overruns in merged upsampling with crop widths
+  of 1–2 samples — exactly the kind of input a lossy-JPEG DNG can contain.
+  2.1.5.1 (2023-02-08) is the last 2.x release and no longer receives fixes;
+  it was the first pin and was replaced for that reason. 3.x does need
+  `src/wrapper/*`, but the upstream release tarball ships those files, so no
+  CMake is required: `build.rs` compiles `src/*.c` plus all `src/wrapper/*.c`
+  variants (the 8-bit library references the 12/16-bit initialisers from
+  `jdmaster.c` at run time). `jconfig.h`, `jconfigint.h` are written by
+  `build.rs`; the static `jversion.h` comes from upstream.
 
 `crates/libraw-sys/build.rs` compiles both, defines `USE_JPEG` and `USE_ZLIB`
 for LibRaw, and links `raw`, `jpeg`, `z`.
 
 **Measured binary size:** release `autotone.exe` built by `cargo build
 --release -p at-cli`, with the two defines and without them:
-**1,736,704 bytes vs 1,511,936 bytes → +224,768 bytes (+219 KiB)**, measured
-2026-12-15 on Windows x86_64. Well inside the 0.5–0.7 MB estimate.
+**1,898,496 bytes vs 1,511,936 bytes → +386,560 bytes (+377 KiB)**, measured
+2026-12-15 on Windows x86_64 with libjpeg-turbo 3.2.1 (the earlier 2.1.5.1 pin
+measured +224,768 bytes; the difference is the 12/16-bit wrapper code that
+3.2.1's 8-bit library links). Well inside the 0.5–0.7 MB estimate.
 
-## Sample-gap exception
+## Sample coverage
 
-The corpus has **no lossy-JPEG DNG and no floating-point DNG**. A CC0 file of
-either kind was not found, and fabricating one would not prove the path. Both
-CR3 (whose RAW is lossless-JPEG inside the container) and the lossless Pixel
-DNG are decoded by LibRaw's own decoder, so they do not exercise these flags.
+Both codec paths now have a committed-spec sample, fetched by
+`just setup-corpus` because of the 50 MB git budget (entries and pins in
+`testdata/MANIFEST`):
 
-Instead of an unproven flag, the build proves that the linked codecs work:
+- `testdata/corpus/float_bayer_rggb16.dng` — Panasonic DC-S5M2, 16-bit float
+  Bayer RGGB, Compression 8 (deflate). Exercises `USE_ZLIB`.
+- `testdata/corpus/lossy_jpeg_canon5d3.dng` — Canon EOS 5D Mark III, Compression
+  34892 (lossy JPEG), 8-bit demosaiced LinearRaw. Exercises `USE_JPEG`.
+
+Both are CC0 and are decoded by the manifest-pinned test when present.
+
+As a build-time check that does not depend on the corpus, the linked codecs
+are also proven directly:
 `at_libraw_codec_features()` reports which codecs are compiled in, and
 `at_libraw_codec_selftest()` inflates/deflates an embedded zlib stream and
 decodes an embedded 633-byte baseline JPEG. The test
@@ -64,8 +83,8 @@ each variant remains a corpus follow-up (DEFERRED).
 
 1. `build.rs` defines `USE_ZLIB` / `USE_JPEG` and links the vendored
    libraries — done; demosaic whitelist and `LIBRAW_NODLL` unchanged.
-2. A committed sample per newly supported variant, or a documented exception —
-   exception documented above.
+2. A committed sample per newly supported variant — both are in
+   `testdata/MANIFEST` as external-corpus entries (see "Sample coverage").
 3. `THIRD_PARTY_NOTICES.md` regenerated and `deny.toml` green — done;
    both licenses are on the approved table (zlib license, BSD-3 + IJG).
 4. ADR moved to accepted with the chosen option and measured size — this file.
@@ -74,4 +93,4 @@ each variant remains a corpus follow-up (DEFERRED).
 
 - ADR 0003 — LibRaw build and shim; §5 explains why both options were off.
 - `crates/libraw-sys/shim/at_codec_selftest.cpp` — the linked-codec proof.
-- `docs/DEFERRED.md` — corpus follow-up for lossy/FP DNG samples.
+- `docs/DEFERRED.md` — outcome of the corpus search for lossy/FP DNG samples.
