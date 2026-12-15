@@ -97,7 +97,7 @@ If you change any decision, write an ADR (`docs/adr/`) and update this file in t
 | OpenColorIO | Industry standard | Heavy, C++ dependency, overkill for us |
 | skcms | Small, BSD | Less feature-complete for writing profiles |
 
-**Decision:** working space linear Rec.2020 (f32). Output sRGB default, Display P3 optional, embed ICC via lcms2. All RGB↔XYZ matrices are **computed from primaries and white point at build/test time**, not typed from memory (see docs/03 §1).
+**Decision:** working space linear Rec.2020 (f32). Output sRGB default, Display P3 optional, embed ICC with the matrix/TRC reader in `at-io` (ADR 0004). All RGB↔XYZ matrices are **computed from primaries and white point at build/test time**, not typed from memory (see docs/03 §1).
 
 ---
 
@@ -213,5 +213,5 @@ If you change any decision, write an ADR (`docs/adr/`) and update this file in t
 
 ## Dependency approval table (agent may use without asking)
 
-`wgpu`, `ort`, `tract`, `rayon`, `wide`, `lcms2`, `zune-jpeg`, `mozjpeg`, `jpeg-encoder`, `png`, `tiff`, `kamadak-exif`, `img-parts`, `fast_image_resize`, `serde`, `serde_json`, `thiserror`, `tracing`, `uniffi`, `tauri` (+official plugins), `criterion`, `proptest`, `cargo-fuzz`, `bytemuck`, `half`, `bindgen`, `cc`, `rusqlite`, `sha2`, `ed25519-dalek`.
+`wgpu`, `ort`, `tract`, `rayon`, `wide`, `lcms2` (only if LUT profiles are needed, ADR 0004), `zune-jpeg`, `mozjpeg`, `jpeg-encoder`, `png`, `tiff`, `kamadak-exif`, `img-parts`, `fast_image_resize`, `serde`, `serde_json`, `thiserror`, `tracing`, `uniffi`, `tauri` (+official plugins), `criterion`, `proptest`, `cargo-fuzz`, `bytemuck`, `half`, `bindgen`, `cc`, `rusqlite`, `sha2`, `ed25519-dalek`.
 Anything else → check license (docs/10) and ask.

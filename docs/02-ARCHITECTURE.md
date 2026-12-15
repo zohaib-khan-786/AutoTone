@@ -5,7 +5,8 @@
 ```
 libraw-sys        builds and links the pinned LibRaw submodule + a narrow C shim (no bindgen; docs/adr/0003)
 at-types          Adjustments, ranges, ImageMeta, errors, PIPELINE_VERSION, IDs (no deps except serde)
-at-color          primaries→matrices, OKLab/OKLCH, transfer functions (sRGB, PQ later), gamut mapping, ICC (lcms2)
+at-color          primaries→matrices, OKLab/OKLCH, transfer functions (sRGB, PQ later), gamut mapping, Bradford adaptation
+at-io             encode/decode, ICC matrix/TRC reader (ADR 0004), sidecar
 at-raw            RawBackend trait; LibRawBackend (libraw-sys + safe wrapper); NativeBackend (Phase 7)
 at-io             JPEG/PNG/TIFF/WebP/HEIC(platform) decode+encode, metadata/ICC preservation, sidecar read/write
 at-analysis       histograms, stats, metering, WB estimate, blur/noise estimate, classical auto → Suggestion

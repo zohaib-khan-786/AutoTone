@@ -19,7 +19,8 @@
 | wgpu | MIT/Apache-2.0 | GPU | Attribution |
 | ONNX Runtime | MIT | Inference | Attribution; check bundled third-party notices of the build you ship |
 | tract | MIT/Apache-2.0 | Fallback inference | — |
-| lcms2 | MIT | ICC | — |
+| own ICC reader (`at-io`, ADR 0004) | project code | matrix/TRC ICC | — |
+| lcms2 (not used) | MIT | ICC, only if LUT profiles are added | — |
 | Tauri / WebView2 | MIT/Apache-2.0 / Microsoft redistributable terms | Desktop shell | WebView2 runtime redistribution per Microsoft terms |
 | UniFFI | MPL-2.0 | Bindings generator | MPL file-level copyleft: keep generated/derived UniFFI files' notices; don't modify UniFFI library sources without publishing those files (generated output is ours) — confirm with counsel |
 | rayon, serde, bytemuck, half, etc. | MIT/Apache-2.0 | Utility | Attribution |
