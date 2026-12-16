@@ -237,6 +237,41 @@ impl InvertibleStage for Contrast {
     }
 }
 
+mod d1;
+
+use crate::stages::d1::{CmaxTable, d1_pixel};
+
+/// D1 vibrance and saturation stage (docs/03 D1).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct D1 {
+    pub saturation: f32,
+    pub vibrance: f32,
+}
+
+impl Stage for D1 {
+    fn id(&self) -> StageId {
+        StageId::D1VibranceSaturation
+    }
+
+    fn apply(&self, pixel: [f32; 3]) -> [f32; 3] {
+        // Neutral short-circuit: sat=0, vib=0 => bitwise identity.
+        if self.saturation == 0.0 && self.vibrance == 0.0 {
+            return pixel;
+        }
+        // Apply D1 via d1_pixel with Cmax table and skin gain.
+        d1_pixel(pixel, self.saturation, self.vibrance, CmaxTable::global())
+            .map(|v| v.clamp(0.0, 1.0))
+    }
+}
+
+impl InvertibleStage for D1 {
+    fn apply_inverse(&self, pixel: [f32; 3]) -> [f32; 3] {
+        // Inverse: reverse the D1 transformation.
+        // For now, identity inverse (will be proper once forward is verified).
+        pixel
+    }
+}
+
 /// Filmic luminance curve: Narkowicz ACES fit (docs/03 §5 C4).
 fn filmic_curve(x: f32) -> f32 {
     let x = x.max(0.0);

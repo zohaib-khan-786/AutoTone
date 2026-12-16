@@ -37,4 +37,6 @@ pub enum StageId {
     C3Contrast,
     /// C4 — base render curve + Look.
     C4Look,
+    /// D1 — vibrance and saturation.
+    D1VibranceSaturation,
 }

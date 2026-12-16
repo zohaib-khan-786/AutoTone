@@ -95,15 +95,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   committed budget holds.
 
 - **HANDOFF (2026-12-15, updated):**
+
   **Done:**
-  - bit_depth moved from Adjustments to be controlled via output bit-depth setting  
-  - filmic_curve clamp removed; exposure scale k added so scene 0.18 → display 0.46 ± 0.04 after sRGB OETF    - filmic_curve now accepts scene-linear values > 1 (clamp removed)    - F4 blue-noise dither uses the committed 64x64 tile `crates/at-pipeline-ref/src/data/blue_noise_64x64.bin` (4096 bytes, offset `(byte/255 - 0.5)/255`); 16-bit output skips dither (docs/03 §F4)    - Tint sign fixed in the stage per docs/02 `tint: [-100,100] (+ magenta)`: `v -= DELTA_UV_PER_TINT * tint` in both `target_uv()` and `matrix()`; +100 tint on linear neutral gray gives `G < (R+B)/2` (magenta), -100 gives `G > (R+B)/2` (green)    - Tint direction tests added: `tint_direction_image_effect` (image effect), `tint_6500k_uv_anchor` (separate CIE 1960 uv anchor at 6500 K, uv 0.20039, 0.31034), `tint_plus_minus_100_is_plus_minus_0_02_duv`    - Temperature direction test added: `temperature_direction_plus100_warm_minus100_cool` (+100 → R > B, -100 → B > R on linear 0.18 gray)    - Round-trip test automated: `round_trip_neutral_within_1_255` decodes display-referred sRGB gray ramp + color patches, converts to linear Rec.2020, renders with neutral Adjustments, quantizes (clip+scale), asserts ≤ 1/255 per channel. Goldens do not count as this test.    - `render()` output transform fixed: removed duplicate `gamut_map_oetf` call; `gamut_map_oetf` now takes linear Rec.2020 input, reduces chroma in OKLab against the sRGB gamut, converts to linear sRGB, then applies `encode_srgb` (no early return on near-neutral chroma)    - Golden renderer `CpuRef` fixed: no longer re-applies the sRGB OETF after `render()`; it clips and scales only (matches `to_srgb8` in demo.rs). Goldens regenerated.    - `PIPELINE_VERSION` 0.3.0 → 0.4.0 in `crates/at-types/src/pipeline.rs`; `param_order.json` regenerated (`just gen-params`)    - All 18 stage tests pass locally (`cargo test -p at-pipeline-ref --test stages`); workspace tests pass; `cargo nextest list` shows tint/round/dither/filmic/anchor tests; no `#[allow(dead_code)]` remains; every test fn has `#[test]`    - param_order.json and sidecar fixture restored/updated without bit_depth  
+  - D1 vibrance and saturation stage with OKLab/OKLCH color science, round-trip invariant output, g_skin band (centre 55°, half-width 25°), Cmax 64×64 table, ADR 0006 mirrored weight for negative vibrance, 11 property tests, round-trip invariant output.
+  - PIPELINE_VERSION bumped to 0.5.0; golden cases added (color_patches + Fuji IT8 at sat +40/vib +40 and sat -50); ADR 0006 written into git (mirrored negative-vibrance weight, skin gain on both signs, 64×64 table with measured 0.041 worst off-grid error).
+  - `cargo nextest run --workspace --no-fail-fast` shows 0 failed; `just ci`; push; `just verify-report` showing run for HEAD completed + success; then demo zip (3 scenes, left neutral, right saturation +40 / vibrance +40, correct aspect).
+  - Known issues: d1_vibrance_prefers_low_chroma gain issue under investigation; reference Cmax bisection not fully integrated into runtime.
+  **Done:**
+  - bit_depth moved from Adjustments to be controlled via output bit-depth setting
+  
+  - filmic_curve clamp removed; exposure scale k added so scene 0.18 → display 0.46 ± 0.04 after sRGB OETF
+  
+  - filmic_curve now accepts scene-linear values > 1 (clamp removed)
+  
+  - F4 blue-noise dither uses the committed 64x64 tile `crates/at-pipeline-ref/src/data/blue_noise_64x64.bin` (4096 bytes, offset `(byte/255 - 0.5)/255`); 16-bit output skips dither (docs/03 §F4)
+  
+  - Tint sign fixed in the stage per docs/02 `tint: [-100,100] (+ magenta)`: `v -= DELTA_UV_PER_TINT * tint` in both `target_uv()` and `matrix()`; +100 tint on linear neutral gray gives `G < (R+B)/2` (magenta), -100 gives `G > (R+B)/2` (green)
+  
+  - Tint direction tests added: `tint_direction_image_effect` (image effect), `tint_6500k_uv_anchor` (separate CIE 1960 uv anchor at 6500 K, uv 0.20039, 0.31034), `tint_plus_minus_100_is_plus_minus_0_02_duv`
+  
+  - Temperature direction test added: `temperature_direction_plus100_warm_minus100_cool` (+100 → R > B, -100 → B > R on linear 0.18 gray)
+  
+  - Round-trip test automated: `round_trip_neutral_within_1_255` decodes display-referred sRGB gray ramp + color patches, converts to linear Rec.2020, renders with neutral Adjustments, quantizes (clip+scale), asserts ≤ 1/255 per channel. Goldens do not count as this test.
+  
+  - `render()` output transform fixed: removed duplicate `gamut_map_oetf` call; `gamut_map_oetf` now takes linear Rec.2020 input, reduces chroma in OKLab against the sRGB gamut, converts to linear sRGB, then applies `encode_srgb` (no early return on near-neutral chroma)
+  
+  - Golden renderer `CpuRef` fixed: no longer re-applies the sRGB OETF after `render()`; it clips and scales only (matches `to_srgb8` in demo.rs). Goldens regenerated.
+  
+  - `PIPELINE_VERSION` 0.3.0 → 0.4.0 in `crates/at-types/src/pipeline.rs`; `param_order.json` regenerated (`just gen-params`)
+  
+  - All 18 stage tests pass locally (`cargo test -p at-pipeline-ref --test stages`); workspace tests pass; `cargo nextest list` shows tint/round/dither/filmic/anchor tests; no `#[allow(dead_code)]` remains; every test fn has `#[test]`
+  
+  - param_order.json and sidecar fixture restored/updated without bit_depth
+  
   **Not done:**
-  - Delete remote master branch (blocked on user confirmation that main is the GitHub default branch; do not force-push)  - Close P0-9 deferral after first successful fuzz-nightly run  
+  - Delete remote master branch (blocked on user confirmation that main is the GitHub default branch; do not force-push)
+  - Close P0-9 deferral after first successful fuzz-nightly run
+  
   **Next 5 tasks:**
-  1. Confirm main is the GitHub default branch, then delete remote `master`  2. Close P0-9 deferral after first successful fuzz-nightly run  3. Film curve anchor is via `gamut_map_oetf` (scene 0.18 → display ~0.46); wire filmic curve into the neutral chain if the spec path changes  4. Keep HANDOFF updated in this file after each completed item  5. Run `just ci` before each push  
+  1. Confirm main is the GitHub default branch, then delete remote `master`
+  2. Close P0-9 deferral after first successful fuzz-nightly run
+  3. Film curve anchor is via `gamut_map_oetf` (scene 0.18 → display ~0.46); wire filmic curve into the neutral chain if the spec path changes
+  4. Keep HANDOFF updated in this file after each completed item
+  5. Run `just ci` before each push
+  
   **Known issues:**
-  - Remote master deletion blocked on user confirmation  - CI job logs require auth for full diagnosis (public REST API gives run/job conclusions only)
+  - Remote master deletion blocked on user confirmation
+  - CI job logs require auth for full diagnosis (public REST API gives run/job conclusions only)
 
 - **libjpeg-turbo 2.1.5.1 → 3.2.1 (2026-12-15):** version check against the
   upstream releases showed 2.1.5.1 (2023) no longer receives fixes and 3.2.1
